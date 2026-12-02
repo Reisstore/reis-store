@@ -1,0 +1,108 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String
+  path      String     @unique // ex: "calcados/nike/dunk-low"
+  parentId  Int?
+  parent    Category?  @relation("tree", fields: [parentId], references: [id])
+  children  Category[] @relation("tree")
+  position  Int        @default(0)
+  visible   Boolean    @default(true)
+  products  ProductCategory[]
+}
+
+model Product {
+  id             Int       @id @default(autoincrement())
+  handle         String    @unique
+  name           String
+  descriptionHtml String   @default("")
+  seoTitle       String?
+  seoDescription String?
+  price          Decimal   @db.Decimal(10, 2)
+  promoPrice     Decimal?  @db.Decimal(10, 2)
+  cost           Decimal?  @db.Decimal(10, 2)
+  published      Boolean   @default(true)
+  featured       Boolean   @default(false)
+  sku            String?   // ex: DM-4550 (fornecedor DOMM)
+  images         String[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  variants       Variant[]
+  categories     ProductCategory[]
+}
+
+model ProductCategory {
+  productId  Int
+  categoryId Int
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@id([productId, categoryId])
+}
+
+model Variant {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  stock     Int?    // null = estoque ilimitado
+  sku       String?
+  position  Int     @default(0)
+}
+
+model Order {
+  id           Int      @id @default(autoincrement())
+  code         String   @unique
+  status       String   @default("pendente") // pendente | pago | enviado | entregue | cancelado
+  payMethod    String   // pix | cartao
+  name         String
+  email        String
+  phone        String
+  cpf          String
+  cep          String
+  street       String
+  number       String
+  complement   String?
+  district     String
+  city         String
+  state        String
+  subtotal     Decimal  @db.Decimal(10, 2)
+  discount     Decimal  @db.Decimal(10, 2)
+  shipping     Decimal  @db.Decimal(10, 2)
+  total        Decimal  @db.Decimal(10, 2)
+  mpPreference String?
+  mpPaymentId  String?
+  tracking     String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  items        OrderItem[]
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int?
+  variantId Int?
+  name      String
+  size      String
+  qty       Int
+  unitPrice Decimal @db.Decimal(10, 2)
+  image     String?
+}
+
+model Page {
+  id    Int    @id @default(autoincrement())
+  slug  String @unique
+  title String
+  html  String
+}

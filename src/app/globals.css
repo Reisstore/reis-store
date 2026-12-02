@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Montserrat'; src: url('/fonts/Montserrat_500Medium.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Montserrat'; src: url('/fonts/Montserrat_700Bold.ttf') format('truetype'); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: 'Montserrat'; src: url('/fonts/Montserrat_800ExtraBold.ttf') format('truetype'); font-weight: 800 900; font-display: swap; }
+@font-face { font-family: 'Playfair'; src: url('/fonts/PlayfairDisplay_700Bold_Italic.ttf') format('truetype'); font-weight: 700; font-style: italic; font-display: swap; }
+
+:root { --font-sans: 'Montserrat', system-ui, sans-serif; --font-serif: 'Playfair', Georgia, serif; }
+html { background: #0b0908; color: #f4eee3; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase tracking-wider transition; }
+.btn-gold { @apply btn bg-gold text-ink hover:brightness-110; }
+.btn-ghost { @apply btn border border-line text-cream hover:border-gold hover:text-gold; }
+.input { @apply w-full rounded-lg border border-line bg-panel px-4 py-3 text-sm text-cream placeholder:text-mute/60 focus:border-gold focus:outline-none; }
+.label { @apply mb-1 block text-xs font-bold uppercase tracking-wider text-mute; }
+.prose-rs { @apply text-sm leading-relaxed text-mute; }
+.prose-rs h1, .prose-rs h2, .prose-rs h3 { @apply mb-2 mt-6 font-bold text-cream; }
+.prose-rs p { @apply mb-3; }
+.prose-rs ul { @apply mb-3 list-disc pl-5; }
+.prose-rs ol { @apply mb-3 list-decimal pl-5; }
+.prose-rs a { @apply text-gold underline; }
+.prose-rs strong, .prose-rs b { @apply text-cream; }
+.prose-rs table { @apply mb-4 w-full border-collapse text-xs; }
+.prose-rs td, .prose-rs th { @apply border border-line px-2 py-1; }
+.prose-rs img { @apply my-3 h-auto max-w-full rounded-lg; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
+.scrollbar-none { scrollbar-width: none; }
