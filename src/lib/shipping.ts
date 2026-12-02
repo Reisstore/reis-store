@@ -18,7 +18,7 @@ export function regionFromCep(cep: string): string | null {
 export function shippingFor(cep: string, subtotal: number) {
   const region = regionFromCep(cep);
   if (!region) return null;
-  const base = env(`FRETE_${region}`, 29.9);
+  const base = env(`FRETE_${region}`, 24.9);
   const free = subtotal >= FRETE_GRATIS_MIN;
   return { region, price: free ? 0 : base, free, prazo: 'Postagem em até 5 dias úteis + prazo dos Correios' };
 }
