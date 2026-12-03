@@ -21,6 +21,17 @@ Next.js 14 + Postgres + Mercado Pago (Checkout Pro). Mesmo visual escuro da loja
   - Frete e pagamento: CEPs de origem, frete grátis, serviços, pesos/caixas, status dos gateways
 - Sitemap, robots, dados estruturados de produto (Google Shopping), redirecionamentos das URLs antigas
 
+## Subir de graça: Netlify + Neon (recomendado agora)
+1. **Neon** (neon.tech) → criar projeto `reis-store` (região São Paulo, se houver) → copiar as duas URLs:
+   - *Pooled connection* → `DATABASE_URL`
+   - *Direct connection* → `DIRECT_URL`
+2. **Netlify** → *Add new project* → *Import from GitHub* → repositório `reis-store`.
+   O `netlify.toml` já tem o comando de build (cria as tabelas e importa o catálogo na primeira vez).
+3. Em *Site configuration → Environment variables*, adicione as variáveis do `.env.example`
+   (`DATABASE_URL`, `DIRECT_URL`, `SITE_URL`, `ADMIN_PASSWORD`, `SUPERFRETE_TOKEN`, `MP_ACCESS_TOKEN`...).
+4. *Deploys → Trigger deploy*. Teste no endereço `*.netlify.app`.
+5. *Domain management* → adicionar `reisstoremg.com` e seguir as instruções de DNS.
+
 ## Subir no Dokploy (VPS)
 1. Suba esta pasta para um repositório **privado** no GitHub.
 2. No Dokploy: **Create Project → Compose** → aponte para o repositório (arquivo `docker-compose.yml`).

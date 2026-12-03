@@ -1,0 +1,8 @@
+[build]
+  # cria/atualiza as tabelas no Neon, importa o catálogo só se o banco estiver vazio e gera o site
+  command = "npx prisma db push --skip-generate && npx prisma generate && npx tsx prisma/seed.ts && npx next build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "20"
+  NEXT_TELEMETRY_DISABLED = "1"

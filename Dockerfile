@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ENV BUILD_STANDALONE=1
 RUN npm run build \
  && npx esbuild prisma/seed.ts --bundle --platform=node --target=node20 --external:@prisma/client --outfile=dist/seed.js
 
