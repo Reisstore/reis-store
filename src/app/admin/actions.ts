@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
 import { adminToken } from '@/lib/auth';
+import { saveSettings, DEFAULTS } from '@/lib/settings';
+import { sicoobRegisterWebhook } from '@/lib/pay/sicoob';
+import { SITE } from '@/lib/config';
 
 async function guard() {
   const t = await adminToken();
@@ -36,7 +39,9 @@ export async function updateProduct(fd: FormData) {
   if (!price || price <= 0) throw new Error('Preço inválido');
   await db.product.update({
     where: { id },
-    data: { price, promoPrice: money(fd.get('promoPrice')), cost: money(fd.get('cost')), published: fd.get('published') === 'on', featured: fd.get('featured') === 'on', name: String(fd.get('name')) },
+    data: { price, promoPrice: money(fd.get('promoPrice')), cost: money(fd.get('cost')), published: fd.get('published') === 'on', featured: fd.get('featured') === 'on', name: String(fd.get('name')),
+      fulfillment: fd.get('fulfillment') === 'drop' ? 'drop' : 'proprio', supplier: String(fd.get('supplier') || '') || null,
+      weightKg: money(fd.get('weightKg')) },
   });
   for (const [k, v] of fd.entries()) {
     if (!k.startsWith('stock_')) continue;
@@ -52,4 +57,34 @@ export async function updateProduct(fd: FormData) {
   }
   revalidatePath('/', 'layout');
   redirect(`/admin/produtos/${id}/?ok=1`);
+}
+
+export async function saveConfig(fd: FormData) {
+  await guard();
+  const vals: Record<string, string> = {};
+  for (const k of Object.keys(DEFAULTS)) { const v = fd.get(k); if (v !== null) vals[k] = String(v).trim(); }
+  await saveSettings(vals as any);
+  revalidatePath('/', 'layout');
+  redirect('/admin/configuracoes/?ok=1');
+}
+
+export async function registerSicoobWebhook() {
+  await guard();
+  try { await sicoobRegisterWebhook(`${SITE.url}/api/webhooks/sicoob`); } catch (e: any) { redirect(`/admin/configuracoes/?erro=${encodeURIComponent(e.message.slice(0, 150))}`); }
+  redirect('/admin/configuracoes/?ok=webhook');
+}
+
+export async function saveCoupon(fd: FormData) {
+  await guard();
+  const code = String(fd.get('code') ?? '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const value = money(fd.get('value'));
+  if (!code || !value) throw new Error('Código e valor são obrigatórios');
+  const exp = String(fd.get('expiresAt') ?? '');
+  const data = {
+    type: fd.get('type') === 'fixed' ? 'fixed' : 'percent', value, minSubtotal: money(fd.get('minSubtotal')) ?? 0,
+    maxUses: fd.get('maxUses') ? parseInt(String(fd.get('maxUses')), 10) : null, active: fd.get('active') === 'on',
+    expiresAt: exp ? new Date(exp + 'T23:59:59-03:00') : null,
+  };
+  await db.coupon.upsert({ where: { code }, update: data, create: { code, ...data } });
+  revalidatePath('/admin/cupons');
 }

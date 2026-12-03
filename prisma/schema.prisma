@@ -34,6 +34,9 @@ model Product {
   featured       Boolean   @default(false)
   sku            String?   // ex: DM-4550 (fornecedor DOMM)
   images         String[]
+  fulfillment    String    @default("proprio") // proprio = estoque da loja | drop = fornecedor envia
+  supplier       String?   // ex: DOMM
+  weightKg       Float?    // vazio = padrão da categoria (Configurações)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   variants       Variant[]
@@ -75,8 +78,18 @@ model Order {
   city         String
   state        String
   subtotal     Decimal  @db.Decimal(10, 2)
-  discount     Decimal  @db.Decimal(10, 2)
+  discount     Decimal  @db.Decimal(10, 2) // desconto Pix
+  couponCode   String?
+  couponDiscount Decimal @default(0) @db.Decimal(10, 2)
   shipping     Decimal  @db.Decimal(10, 2)
+  shippingService String? // ex: "PAC", "Jadlog .Package"
+  shippingQuote Json?     // cotação usada (por origem), para gerar etiqueta
+  gateway      String?   // mercadopago | sicoob
+  pixTxid      String?
+  pixCode      String?   // copia e cola
+  pixQr        String?   // imagem base64 (quando o gateway manda)
+  pixExpiresAt DateTime?
+  paidAt       DateTime?
   total        Decimal  @db.Decimal(10, 2)
   mpPreference String?
   mpPaymentId  String?
@@ -98,6 +111,26 @@ model OrderItem {
   qty       Int
   unitPrice Decimal @db.Decimal(10, 2)
   image     String?
+  fulfillment String  @default("proprio")
+  supplier  String?
+}
+
+model Coupon {
+  id          Int       @id @default(autoincrement())
+  code        String    @unique
+  type        String    @default("percent") // percent | fixed
+  value       Decimal   @db.Decimal(10, 2)
+  minSubtotal Decimal   @default(0) @db.Decimal(10, 2)
+  maxUses     Int?
+  uses        Int       @default(0)
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
 }
 
 model Page {

@@ -5,9 +5,9 @@ export const SITE = {
   url: process.env.SITE_URL ?? 'https://reisstoremg.com',
   whatsapp: process.env.WHATSAPP ?? '5535997596844',
   instagram: 'https://instagram.com/reisstore.oficial_',
-  adbar: [
+  adbar: (freeMin: number) => [
     `⚡ ${process.env.PIX_DESCONTO ?? 10}% OFF NO PIX EM TODO O SITE`,
-    `🚛 FRETE GRÁTIS ACIMA DE R$ ${Number(process.env.FRETE_GRATIS_MIN ?? 399.99).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-    '💳 PARCELE EM ATÉ 12X NO CARTÃO',
+    ...(freeMin > 0 ? [`🚛 FRETE GRÁTIS ACIMA DE R$ ${freeMin.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`] : []),
+    `💳 PARCELE EM ATÉ ${process.env.MAX_PARCELAS ?? 12}X NO CARTÃO`,
   ],
 };

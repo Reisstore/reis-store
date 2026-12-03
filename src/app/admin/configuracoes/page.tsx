@@ -1,0 +1,62 @@
+import { getSettings } from '@/lib/settings';
+import { saveConfig, registerSicoobWebhook } from '../actions';
+import { pixGateway, cardEnabled } from '@/lib/pay';
+import { sicoobEnabled } from '@/lib/pay/sicoob';
+
+const F = ({ name, label, value, hint }: { name: string; label: string; value: string; hint?: string }) => (
+  <div><label className="label">{label}</label><input name={name} defaultValue={value} className="input" />{hint && <p className="mt-1 text-[11px] text-mute">{hint}</p>}</div>
+);
+
+export default async function Config({ searchParams }: { searchParams: { ok?: string; erro?: string } }) {
+  const s = await getSettings();
+  const sf = !!process.env.SUPERFRETE_TOKEN;
+  const pix = pixGateway();
+  return (
+    <div className="max-w-3xl space-y-6">
+      {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : 'Salvo ✓'}</p>}
+      {searchParams.erro && <p className="rounded-lg bg-red-950 p-3 text-sm text-red-300">{searchParams.erro}</p>}
+      <section className="grid gap-3 rounded-xl border border-line p-4 text-sm md:grid-cols-3">
+        <p>Frete: {sf ? <b className="text-green-400">SuperFrete ativo</b> : <b className="text-red-400">SuperFrete sem token (usando tabela)</b>}</p>
+        <p>Pix: {pix ? <b className="text-green-400">{pix === 'sicoob' ? 'Sicoob' : 'Mercado Pago'}</b> : <b className="text-red-400">não configurado</b>}</p>
+        <p>Cartão: {cardEnabled() ? <b className="text-green-400">Mercado Pago</b> : <b className="text-red-400">não configurado</b>}</p>
+      </section>
+      <form action={saveConfig} className="space-y-6">
+        <section className="space-y-3 rounded-xl border border-line p-4">
+          <h2 className="font-extrabold text-gold">Endereços de envio (origem)</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <F name="origem_cep" label="CEP do estoque próprio" value={s.origem_cep} hint="De onde você posta os pedidos" />
+            <F name="origem_drop_cep" label="CEP do fornecedor (drop)" value={s.origem_drop_cep} hint="Produtos marcados como Drop cotam a partir daqui" />
+            <F name="frete_prazo_extra" label="Dias para postar (estoque próprio)" value={s.frete_prazo_extra} />
+            <F name="frete_drop_prazo_extra" label="Dias para postar (drop)" value={s.frete_drop_prazo_extra} />
+          </div>
+        </section>
+        <section className="space-y-3 rounded-xl border border-line p-4">
+          <h2 className="font-extrabold text-gold">Frete</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <F name="frete_gratis_min" label="Frete grátis a partir de (R$)" value={s.frete_gratis_min} hint="0 = sem frete grátis. Vale para a opção mais barata." />
+            <F name="frete_servicos" label="Serviços SuperFrete" value={s.frete_servicos} hint="1 PAC · 2 SEDEX · 3 Jadlog · 17 Mini Envios · 33 J&T" />
+            <F name="peso_calcado" label="Peso padrão calçado (kg)" value={s.peso_calcado} />
+            <F name="dims_calcado" label="Caixa calçado (A x L x C cm)" value={s.dims_calcado} />
+            <F name="peso_roupa" label="Peso padrão roupa (kg)" value={s.peso_roupa} />
+            <F name="dims_roupa" label="Pacote roupa (A x L x C cm)" value={s.dims_roupa} />
+          </div>
+          <p className="pt-2 text-xs text-mute">Tabela fixa — usada só se o SuperFrete estiver fora do ar:</p>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <F name="frete_fixo_sudeste" label="Sudeste" value={s.frete_fixo_sudeste} />
+            <F name="frete_fixo_sul" label="Sul" value={s.frete_fixo_sul} />
+            <F name="frete_fixo_centro_oeste" label="Centro-Oeste" value={s.frete_fixo_centro_oeste} />
+            <F name="frete_fixo_nordeste" label="Nordeste" value={s.frete_fixo_nordeste} />
+            <F name="frete_fixo_norte" label="Norte" value={s.frete_fixo_norte} />
+          </div>
+        </section>
+        <button className="btn-gold w-full">Salvar configurações</button>
+      </form>
+      {sicoobEnabled() && (
+        <form action={registerSicoobWebhook} className="rounded-xl border border-line p-4 text-sm">
+          <p className="mb-3 text-mute">Registra no Sicoob o endereço que avisa a loja quando um Pix é pago (fazer uma vez, depois do domínio no ar).</p>
+          <button className="btn-ghost">Registrar webhook Sicoob</button>
+        </form>
+      )}
+    </div>
+  );
+}

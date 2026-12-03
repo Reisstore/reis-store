@@ -19,7 +19,7 @@ export default function Footer({ pages }: { pages: { slug: string; title: string
         </div>
         <div>
           <h3 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-gold">Pagamento</h3>
-          <p className="text-sm text-mute">Pix com 10% de desconto<br />Cartão em até 12x<br />Pagamento seguro via Mercado Pago</p>
+          <p className="text-sm text-mute">Pix com 10% de desconto<br />Cartão em até 12x<br />Pagamento 100% seguro</p>
         </div>
       </div>
       <p className="border-t border-line py-5 text-center text-xs text-mute">© {new Date().getFullYear()} Reis Store. Todos os direitos reservados.</p>

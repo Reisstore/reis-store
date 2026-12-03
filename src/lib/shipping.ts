@@ -1,24 +1,85 @@
-// Frete simples por região a partir do CEP. Valores vêm do .env (ajuste aos valores reais).
-const env = (k: string, d: number) => Number(process.env[k] ?? d);
-export const FRETE_GRATIS_MIN = env('FRETE_GRATIS_MIN', 399.99);
+// Frete: cotação em tempo real no SuperFrete, agrupando os itens por origem (estoque próprio x drop).
+// Se o SuperFrete não estiver configurado ou falhar, usa a tabela fixa por região (Configurações).
+import { getSettings, n } from './settings';
+
+export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | null; kind: 'calcado' | 'roupa' };
+export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' };
+
+const SF_URL = process.env.SUPERFRETE_URL ?? 'https://api.superfrete.com';
+const SF_TOKEN = () => process.env.SUPERFRETE_TOKEN;
 
 export function regionFromCep(cep: string): string | null {
   const c = cep.replace(/\D/g, '');
   if (c.length !== 8) return null;
-  const n = Number(c.slice(0, 5));
-  if (n < 40000) return 'SUDESTE'; // SP, RJ, ES (01000-29999) e MG (30000-39999)
-  if (n < 66000) return 'NORDESTE'; // BA, SE, PE, AL, PB, RN, CE, PI, MA (40000-65999)
-  if (n < 70000) return 'NORTE'; // PA, AP, AM, RR, AC (66000-69999)
-  if (n < 77000) return 'CENTRO_OESTE'; // DF, GO (70000-76999 inclui TO 77000+)
-  if (n < 78000) return 'NORTE'; // TO
-  if (n < 80000) return 'CENTRO_OESTE'; // MT, MS
-  return 'SUL'; // PR, SC, RS
+  const v = Number(c.slice(0, 5));
+  if (v < 40000) return 'sudeste';
+  if (v < 66000) return 'nordeste';
+  if (v < 70000) return 'norte';
+  if (v < 77000) return 'centro_oeste';
+  if (v < 78000) return 'norte'; // TO
+  if (v < 80000) return 'centro_oeste';
+  return 'sul';
 }
 
-export function shippingFor(cep: string, subtotal: number) {
-  const region = regionFromCep(cep);
-  if (!region) return null;
-  const base = env(`FRETE_${region}`, 24.9);
-  const free = subtotal >= FRETE_GRATIS_MIN;
-  return { region, price: free ? 0 : base, free, prazo: 'Postagem em até 5 dias úteis + prazo dos Correios' };
+async function superfrete(from: string, to: string, items: ShipItem[], services: string, value: number, s: Record<string, string>) {
+  const products = items.map((i) => {
+    const [h, w, l] = (i.kind === 'calcado' ? s.dims_calcado : s.dims_roupa).split('x').map(Number);
+    return { quantity: i.qty, weight: i.weightKg ?? n(i.kind === 'calcado' ? s.peso_calcado : s.peso_roupa), height: h, width: w, length: l };
+  });
+  const r = await fetch(`${SF_URL}/api/v0/calculator`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${SF_TOKEN()}`,
+      'User-Agent': `Reis Store 1.0 (${process.env.CONTATO_EMAIL ?? 'contato@reisstoremg.com'})`,
+      accept: 'application/json', 'content-type': 'application/json',
+    },
+    body: JSON.stringify({ from: { postal_code: from }, to: { postal_code: to }, services, options: { own_hand: false, receipt: false, insurance_value: value, use_insurance_value: false }, products }),
+    signal: AbortSignal.timeout(8000), cache: 'no-store',
+  });
+  if (!r.ok) throw new Error(`SuperFrete ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const data = (await r.json()) as any[];
+  return data
+    .filter((o) => !o.error && o.price != null && !o.has_error)
+    .map((o) => ({ id: String(o.id), name: String(o.name), company: String(o.company?.name ?? o.name), price: Number(o.price), days: Number(o.delivery_time ?? o.delivery_range?.max ?? 0), raw: o }));
+}
+
+export async function quoteShipping(cep: string, items: ShipItem[], subtotal: number): Promise<ShipOption[]> {
+  const s = await getSettings();
+  const to = cep.replace(/\D/g, '');
+  const region = regionFromCep(to);
+  if (!region || !items.length) return [];
+  const freeMin = n(s.frete_gratis_min);
+  const free = freeMin > 0 && subtotal >= freeMin;
+
+  const groups = new Map<string, { from: string; extra: number; items: ShipItem[] }>();
+  for (const it of items) {
+    const drop = it.fulfillment === 'drop' && s.origem_drop_cep;
+    const from = (drop ? s.origem_drop_cep : s.origem_cep).replace(/\D/g, '');
+    const key = drop ? 'drop' : 'proprio';
+    if (!groups.has(key)) groups.set(key, { from, extra: n(drop ? s.frete_drop_prazo_extra : s.frete_prazo_extra), items: [] });
+    groups.get(key)!.items.push(it);
+  }
+
+  let opts: ShipOption[] = [];
+  if (SF_TOKEN() && [...groups.values()].every((g) => g.from.length === 8)) {
+    try {
+      // uma cotação por origem; só oferece serviços disponíveis em todas, somando preço e usando o maior prazo
+      const perGroup = await Promise.all([...groups.values()].map(async (g) => ({ g, list: await superfrete(g.from, to, g.items, s.frete_servicos, subtotal, s) })));
+      const ids = perGroup.reduce<string[] | null>((acc, { list }) => { const l = list.map((o) => o.id); return acc ? acc.filter((x) => l.includes(x)) : l; }, null) ?? [];
+      opts = ids.map((id) => {
+        const parts = perGroup.map(({ g, list }) => ({ g, o: list.find((x) => x.id === id)! }));
+        const price = Math.round(parts.reduce((t, p) => t + p.o.price, 0) * 100) / 100;
+        return { id, name: parts[0].o.name, company: parts[0].o.company, price, originalPrice: price, days: Math.max(...parts.map((p) => p.o.days + p.g.extra)), free: false, source: 'superfrete' as const };
+      });
+    } catch (e) {
+      console.error('[frete] SuperFrete falhou, usando tabela:', (e as Error).message);
+    }
+  }
+  if (!opts.length) {
+    const base = n((s as any)[`frete_fixo_${region}`]) || 24.9;
+    opts = [{ id: 'tabela', name: 'Entrega padrão', company: 'Correios/Jadlog', price: base, originalPrice: base, days: region === 'sudeste' ? 7 : 12, free: false, source: 'tabela' }];
+  }
+  opts.sort((a, b) => a.price - b.price);
+  if (free) opts[0] = { ...opts[0], price: 0, free: true }; // frete grátis na opção mais barata
+  return opts;
 }

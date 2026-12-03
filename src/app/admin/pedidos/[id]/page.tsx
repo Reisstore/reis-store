@@ -12,8 +12,8 @@ export default async function OrderDetail({ params }: { params: { id: string } }
         <h1 className="text-xl font-extrabold">{o.code}</h1>
         <p className="mt-3"><b>{o.name}</b> · CPF {o.cpf}<br />{o.email} · <a href={wa} className="text-gold underline">{o.phone}</a></p>
         <p className="mt-3 text-mute">{o.street}, {o.number} {o.complement}<br />{o.district} · {o.city}/{o.state} · CEP {o.cep}</p>
-        <div className="mt-4">{o.items.map((i) => <p key={i.id}>{i.qty}x {i.name} — Tam. <b>{i.size}</b> — {brl(Number(i.unitPrice) * i.qty)}</p>)}</div>
-        <p className="mt-4">Subtotal {brl(o.subtotal)} · Desconto {brl(o.discount)} · Frete {brl(o.shipping)}<br /><b className="text-lg">Total {brl(o.total)}</b> ({o.payMethod})</p>
+        <div className="mt-4">{o.items.map((i) => <p key={i.id}>{i.fulfillment === 'drop' && <span className="mr-1 rounded bg-gold px-1.5 text-[10px] font-extrabold text-ink">DROP {i.supplier}</span>}{i.qty}x {i.name} — Tam. <b>{i.size}</b> — {brl(Number(i.unitPrice) * i.qty)}</p>)}</div>
+        <p className="mt-4">Subtotal {brl(o.subtotal)}{o.couponCode && ` · Cupom ${o.couponCode} -${brl(o.couponDiscount)}`} · Pix -{brl(o.discount)} · Frete {brl(o.shipping)} ({o.shippingService})<br /><b className="text-lg">Total {brl(o.total)}</b> ({o.payMethod})</p>
         {o.mpPaymentId && <p className="mt-2 text-xs text-mute">Pagamento MP #{o.mpPaymentId}</p>}
       </div>
       <form action={updateOrder} className="space-y-4 rounded-xl border border-line p-5">

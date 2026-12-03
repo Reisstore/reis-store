@@ -7,11 +7,18 @@ Next.js 14 + Postgres + Mercado Pago (Checkout Pro). Mesmo visual escuro da loja
 - Vitrine com banners, seções por categoria, busca, ordenação
 - Página de produto com galeria, tamanhos, preço Pix (10% off) e 12x, botão de WhatsApp
 - Sacola lateral com barra de frete grátis
-- Checkout próprio (dados, CEP com preenchimento automático, frete por região) → paga no Mercado Pago
-  - **Pix**: desconto de 10% aplicado no item, só Pix liberado
-  - **Cartão**: até 12x
-- Webhook do Mercado Pago: marca o pedido como **pago** e baixa o estoque sozinho
-- Painel em `/admin`: pedidos (status, rastreio, botão que manda o rastreio no WhatsApp do cliente) e produtos (preço, promo, custo, estoque por tamanho, novo tamanho, publicar/ocultar)
+- Frete em tempo real pelo **SuperFrete** (PAC, SEDEX, Jadlog, Mini Envios, J&T), na página do produto e no checkout
+  - Duas origens: **estoque próprio** e **drop** (fornecedor). Pedido misto cota as duas e soma.
+  - Frete grátis na opção mais barata a partir do valor definido no painel; tabela fixa de emergência se o SuperFrete cair
+- Checkout próprio: dados, CEP com preenchimento automático, escolha do frete, **cupom**
+  - **Pix com QR Code na própria loja** (Sicoob direto no banco ou Mercado Pago), confirmação automática
+  - **Cartão** até 12x pelo Mercado Pago (Checkout Pro)
+- Pagamento confirmado → pedido **pago**, estoque baixa e uso do cupom é contado (webhook + conferência ativa)
+- Painel em `/admin`:
+  - Pedidos: status, rastreio, botão que manda o rastreio no WhatsApp, itens **DROP** destacados
+  - Produtos: preço, promo, custo, estoque por tamanho, novo tamanho, **estoque próprio x drop**, fornecedor, peso
+  - Cupons: % ou R$, compra mínima, limite de usos, validade
+  - Frete e pagamento: CEPs de origem, frete grátis, serviços, pesos/caixas, status dos gateways
 - Sitemap, robots, dados estruturados de produto (Google Shopping), redirecionamentos das URLs antigas
 
 ## Subir no Dokploy (VPS)
@@ -31,6 +38,15 @@ No painel onde o domínio está registrado (ex.: Registro.br), em DNS:
 - `CNAME` `www` → `reisstoremg.com` (ou `A` → IP da VPS)
 
 Remova os registros que apontam para a Nuvemshop. A propagação leva de minutos a algumas horas.
+
+## SuperFrete
+web.superfrete.com → Integrações → Desenvolvedores → **Integrar** → copie o token para `SUPERFRETE_TOKEN`.
+Depois, no painel da loja (`/admin/configuracoes`), preencha o **CEP de origem**.
+
+## Pix pelo Sicoob (opcional, mais barato)
+Precisa: conta PJ Sicoob, chave Pix, cadastro no portal developers.sicoob.com.br (gera o `client_id`)
+e o certificado digital A1 (.pfx) da empresa. Preencha as variáveis `SICOOB_*` e, com o domínio no ar,
+clique em **Registrar webhook Sicoob** em `/admin/configuracoes`. Sem Sicoob, o Pix sai pelo Mercado Pago.
 
 ## Mercado Pago — webhook
 Mercado Pago → Suas integrações → sua aplicação → **Webhooks**:

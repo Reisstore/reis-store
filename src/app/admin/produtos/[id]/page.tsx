@@ -17,6 +17,11 @@ export default async function EditProduct({ params, searchParams }: { params: { 
         <div><label className="label">Promo (R$)</label><input name="promoPrice" defaultValue={fmt(p.promoPrice)} className="input" placeholder="vazio = sem promo" /></div>
         <div><label className="label">Custo (R$)</label><input name="cost" defaultValue={fmt(p.cost)} className="input" /></div>
       </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div><label className="label">Envio</label><select name="fulfillment" defaultValue={p.fulfillment} className="input"><option value="proprio">Estoque próprio</option><option value="drop">Drop (fornecedor envia)</option></select></div>
+        <div><label className="label">Fornecedor</label><input name="supplier" defaultValue={p.supplier ?? ''} className="input" placeholder="ex: DOMM" /></div>
+        <div><label className="label">Peso (kg)</label><input name="weightKg" defaultValue={p.weightKg?.toString().replace('.', ',') ?? ''} className="input" placeholder="padrão" /></div>
+      </div>
       <div className="flex gap-6 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" name="published" defaultChecked={p.published} /> Publicado</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={p.featured} /> Destaque</label>

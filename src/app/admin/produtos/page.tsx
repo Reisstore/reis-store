@@ -15,7 +15,7 @@ export default async function Products({ searchParams }: { searchParams: { q?: s
         {rows.map((p) => (
           <Link key={p.id} href={`/admin/produtos/${p.id}/`} className="flex items-center gap-3 py-2 text-sm hover:bg-panel">
             {p.images[0] && <img src={p.images[0]} alt="" className="h-12 w-12 rounded object-cover" />}
-            <div className="flex-1"><p className={p.published ? '' : 'text-mute line-through'}>{p.name}</p>
+            <div className="flex-1"><p className={p.published ? '' : 'text-mute line-through'}>{p.fulfillment === 'drop' && <span className="mr-2 rounded bg-gold px-1.5 text-[10px] font-extrabold text-ink">DROP</span>}{p.name}</p>
               <p className="text-xs text-mute">{p.sku} · {p.variants.map((v) => `${v.size}${v.stock === 0 ? '✕' : ''}`).join(' ')}</p></div>
             <b>{brl(Number(p.promoPrice ?? p.price))}</b>
           </Link>

@@ -3,20 +3,27 @@ import { db } from '@/lib/db';
 import { brl } from '@/lib/money';
 import { SITE } from '@/lib/config';
 import ClearCart from '@/components/ClearCart';
+import PixBox from '@/components/PixBox';
+import { refreshPix } from '@/lib/pay';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Seu pedido', robots: { index: false } };
 
 const STATUS: Record<string, [string, string]> = {
-  pendente: ['Aguardando pagamento', 'Assim que o Mercado Pago confirmar, seu pedido entra em separação.'],
-  pago: ['Pagamento aprovado ✓', 'Seu pedido será postado em até 5 dias úteis. Você receberá o rastreio pelo WhatsApp.'],
+  pendente: ['Aguardando pagamento', 'Assim que o pagamento for confirmado, seu pedido entra em separação.'],
+  pago: ['Pagamento aprovado ✓', 'Seu pedido entrou em separação. Você recebe o código de rastreio pelo WhatsApp assim que for postado.'],
   enviado: ['Pedido enviado 🚚', 'Acompanhe pelo código de rastreio abaixo.'],
   entregue: ['Pedido entregue', 'Obrigado por comprar na Reis Store!'],
   cancelado: ['Pagamento não concluído', 'Se quiser, fale com a gente no WhatsApp para finalizar.'],
 };
 
 export default async function Pedido({ params }: { params: { code: string } }) {
-  const o = await db.order.findUnique({ where: { code: params.code }, include: { items: true } });
+  let o = await db.order.findUnique({ where: { code: params.code }, include: { items: true } });
   if (!o) notFound();
+  if (o.status === 'pendente' && o.pixTxid) {
+    await refreshPix(o.id).catch(() => null);
+    o = (await db.order.findUnique({ where: { id: o.id }, include: { items: true } }))!;
+  }
+  const pixExpired = o.pixExpiresAt && o.pixExpiresAt < new Date();
   const [t, s] = STATUS[o.status] ?? STATUS.pendente;
   const wa = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Olá! Meu pedido é o ${o.code}.`)}`;
   return (
@@ -25,6 +32,8 @@ export default async function Pedido({ params }: { params: { code: string } }) {
       <p className="text-xs uppercase tracking-widest text-mute">Pedido {o.code}</p>
       <h1 className="mt-1 text-3xl font-extrabold">{t}</h1>
       <p className="mt-2 text-mute">{s}</p>
+      {o.status === 'pendente' && o.pixCode && !pixExpired && <PixBox code={o.pixCode} qr={o.pixQr} orderCode={o.code} expiresAt={o.pixExpiresAt?.toISOString() ?? null} />}
+      {o.status === 'pendente' && o.pixCode && pixExpired && <p className="mt-6 rounded-lg bg-panel p-4 text-sm">O Pix deste pedido expirou. Refaça a compra ou chame a gente no WhatsApp.</p>}
       {o.tracking && <p className="mt-4 rounded-lg bg-panel p-4">Rastreio: <b className="text-gold">{o.tracking}</b></p>}
       <div className="mt-8 rounded-2xl border border-line p-5">
         {o.items.map((i) => (
@@ -35,8 +44,9 @@ export default async function Pedido({ params }: { params: { code: string } }) {
           </div>
         ))}
         <div className="mt-3 space-y-1 text-sm">
+          {Number(o.couponDiscount) > 0 && <div className="flex justify-between text-gold"><span>Cupom {o.couponCode}</span><span>-{brl(o.couponDiscount)}</span></div>}
           {Number(o.discount) > 0 && <div className="flex justify-between text-gold"><span>Desconto Pix</span><span>-{brl(o.discount)}</span></div>}
-          <div className="flex justify-between"><span>Frete</span><span>{Number(o.shipping) ? brl(o.shipping) : 'Grátis'}</span></div>
+          <div className="flex justify-between"><span>Frete {o.shippingService && <span className="text-xs text-mute">({o.shippingService})</span>}</span><span>{Number(o.shipping) ? brl(o.shipping) : 'Grátis'}</span></div>
           <div className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{brl(o.total)}</span></div>
         </div>
       </div>

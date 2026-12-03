@@ -5,6 +5,8 @@ import { db } from '@/lib/db';
 import { brl, num, pixPrice, PIX_DESCONTO } from '@/lib/money';
 import { toCard } from '@/lib/catalog';
 import { SITE } from '@/lib/config';
+import { getSettings, n } from '@/lib/settings';
+import ShippingEstimate from '@/components/ShippingEstimate';
 import Gallery from '@/components/Gallery';
 import BuyBox from '@/components/BuyBox';
 import ProductCard from '@/components/ProductCard';
@@ -40,6 +42,7 @@ export default async function Product({ params }: P) {
         include: { variants: true }, take: 12,
       })).map(toCard).filter((c) => c.sizes.length).slice(0, 4)
     : [];
+  const freeMin = n((await getSettings()).frete_gratis_min);
   const inStock = p.variants.some((v) => v.stock === null || v.stock > 0);
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images.map((i) => SITE.url + i), sku: p.sku ?? String(p.id),
@@ -64,8 +67,9 @@ export default async function Product({ params }: P) {
             variants={p.variants.map((v) => ({ id: v.id, size: v.size, available: v.stock === null || v.stock > 0 }))}
             whatsapp={SITE.whatsapp}
           />
+          <ShippingEstimate variantId={p.variants.find((v) => v.stock === null || v.stock > 0)?.id ?? null} />
           <ul className="mt-6 space-y-2 rounded-xl border border-line p-4 text-sm text-mute">
-            <li>🚛 Frete grátis acima de R$ 399,99</li>
+            {freeMin > 0 && <li>🚛 Frete grátis acima de {brl(freeMin)}</li>}
             <li>🔁 Troca fácil em até 7 dias — veja a <Link href="/trocas-e-devolucoes/" className="text-gold underline">política de trocas</Link></li>
             <li>📏 Dúvida no tamanho? <Link href="/guia-de-tamanhos/" className="text-gold underline">Guia de tamanhos</Link></li>
             <li>🔒 Pagamento seguro via Mercado Pago</li>

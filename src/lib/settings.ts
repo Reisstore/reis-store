@@ -1,0 +1,37 @@
+import { db } from './db';
+
+/** Configurações editáveis no painel (/admin/configuracoes). O .env só dá o valor inicial. */
+export const DEFAULTS = {
+  origem_cep: process.env.ORIGEM_CEP ?? '', // CEP de onde a loja posta (estoque próprio)
+  origem_drop_cep: process.env.ORIGEM_DROP_CEP ?? '', // CEP do fornecedor (produtos drop)
+  frete_servicos: process.env.FRETE_SERVICOS ?? '1,2,3,17', // SuperFrete: 1 PAC, 2 SEDEX, 3 Jadlog, 17 Mini Envios, 33 J&T
+  frete_gratis_min: process.env.FRETE_GRATIS_MIN ?? '399.99',
+  frete_prazo_extra: process.env.FRETE_PRAZO_EXTRA ?? '2', // dias de manuseio somados ao prazo da transportadora
+  frete_drop_prazo_extra: process.env.FRETE_DROP_PRAZO_EXTRA ?? '4',
+  peso_calcado: '1.0', dims_calcado: '13x22x33', // kg | AxLxC em cm (caixa de tênis)
+  peso_roupa: '0.3', dims_roupa: '4x25x30',
+  frete_fixo_sudeste: process.env.FRETE_SUDESTE ?? '17.90', // usado se o SuperFrete falhar
+  frete_fixo_sul: process.env.FRETE_SUL ?? '19.90',
+  frete_fixo_centro_oeste: process.env.FRETE_CENTRO_OESTE ?? '19.90',
+  frete_fixo_nordeste: process.env.FRETE_NORDESTE ?? '22.90',
+  frete_fixo_norte: process.env.FRETE_NORTE ?? '24.90',
+};
+export type SettingKey = keyof typeof DEFAULTS;
+
+let cache: { at: number; data: Record<string, string> } | null = null;
+export async function getSettings(): Promise<Record<SettingKey, string>> {
+  if (cache && Date.now() - cache.at < 30_000) return cache.data as any;
+  const rows = await db.setting.findMany();
+  const data: Record<string, string> = { ...DEFAULTS };
+  for (const r of rows) data[r.key] = r.value;
+  cache = { at: Date.now(), data };
+  return data as any;
+}
+export async function saveSettings(values: Partial<Record<SettingKey, string>>) {
+  for (const [key, value] of Object.entries(values)) {
+    if (!(key in DEFAULTS) || value === undefined) continue;
+    await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  }
+  cache = null;
+}
+export const n = (v: string) => Number(String(v).replace(',', '.')) || 0;

@@ -9,6 +9,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <b className="text-gold">PAINEL</b>
         <Link href="/admin/" className="hover:text-gold">Pedidos</Link>
         <Link href="/admin/produtos/" className="hover:text-gold">Produtos</Link>
+        <Link href="/admin/cupons/" className="hover:text-gold">Cupons</Link>
+        <Link href="/admin/configuracoes/" className="hover:text-gold">Frete e pagamento</Link>
         <form action={logout} className="ml-auto"><button className="text-mute hover:text-cream">Sair</button></form>
       </div>
       {children}

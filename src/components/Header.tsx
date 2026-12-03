@@ -5,12 +5,12 @@ import { SITE } from '@/lib/config';
 
 type Cat = { id: number; name: string; path: string; children: { id: number; name: string; path: string }[] };
 
-export default function Header({ menu }: { menu: Cat[] }) {
+export default function Header({ menu, freeMin }: { menu: Cat[]; freeMin: number }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ink/95 backdrop-blur">
       <div className="overflow-hidden bg-gold py-2 text-[11px] font-bold uppercase tracking-wider text-ink">
         <div className="mx-auto flex max-w-7xl justify-center gap-10 px-4">
-          {SITE.adbar.map((t, i) => <span key={i} className={i > 0 ? 'hidden md:inline' : ''}>{t}</span>)}
+          {SITE.adbar(freeMin).map((t, i) => <span key={i} className={i > 0 ? 'hidden md:inline' : ''}>{t}</span>)}
         </div>
       </div>
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">

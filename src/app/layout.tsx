@@ -8,7 +8,7 @@ import { CartProvider } from '@/components/CartProvider';
 import { menu } from '@/lib/catalog';
 import { db } from '@/lib/db';
 import { SITE } from '@/lib/config';
-import { FRETE_GRATIS_MIN } from '@/lib/shipping';
+import { getSettings, n } from '@/lib/settings';
 import { PIX_DESCONTO } from '@/lib/money';
 
 export const metadata: Metadata = {
@@ -21,15 +21,16 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'; // sem banco no build do Docker; consultas são leves
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [m, pages] = await Promise.all([menu(), db.page.findMany({ select: { slug: true, title: true }, orderBy: { id: 'asc' } })]);
+  const [m, pages, s] = await Promise.all([menu(), db.page.findMany({ select: { slug: true, title: true }, orderBy: { id: 'asc' } }), getSettings()]);
+  const freeMin = n(s.frete_gratis_min);
   return (
     <html lang="pt-BR">
       <body className="min-h-screen bg-ink text-cream">
         <CartProvider>
-          <Header menu={m} />
+          <Header menu={m} freeMin={freeMin} />
           <main>{children}</main>
           <Footer pages={pages} />
-          <CartDrawer freeMin={FRETE_GRATIS_MIN} pixPct={PIX_DESCONTO} />
+          <CartDrawer freeMin={freeMin} pixPct={PIX_DESCONTO} />
           <WhatsAppButton />
         </CartProvider>
         {process.env.GTM_ID && (

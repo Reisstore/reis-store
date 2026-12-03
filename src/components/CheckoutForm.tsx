@@ -15,7 +15,14 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
   const { items, subtotal } = useCart();
   const [f, setF] = useState({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
   const [method, setMethod] = useState<'pix' | 'cartao'>('pix');
-  const [ship, setShip] = useState<{ price: number; free: boolean; prazo: string } | null>(null);
+  type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean };
+  const [opts, setOpts] = useState<Opt[]>([]);
+  const [shipId, setShipId] = useState('');
+  const [shipErr, setShipErr] = useState('');
+  const [couponIn, setCouponIn] = useState('');
+  const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponErr, setCouponErr] = useState('');
+  const ship = opts.find((o) => o.id === shipId) ?? null;
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -23,28 +30,42 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
     setF((x) => ({ ...x, [k]: v }));
   };
 
-  // CEP: busca endereço (ViaCEP) e calcula frete
+  // CEP: busca endereço (ViaCEP) e cota o frete (SuperFrete) com os itens da sacola
+  const cartKey = items.map((i) => `${i.variantId}:${i.qty}`).join(',');
   useEffect(() => {
     const c = f.cep.replace(/\D/g, '');
-    if (c.length !== 8) { setShip(null); return; }
-    fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, subtotal }) }).then((r) => r.json()).then((s) => !s.error && setShip(s));
+    if (c.length !== 8) { setOpts([]); setShipId(''); return; }
+    setShipErr('');
+    fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }) })
+      .then((r) => r.json()).then((d) => {
+        if (d.error) { setShipErr(d.error); setOpts([]); setShipId(''); return; }
+        setOpts(d.options); setShipId((cur) => (d.options.some((o: Opt) => o.id === cur) ? cur : d.options[0]?.id ?? ''));
+      });
     fetch(`https://viacep.com.br/ws/${c}/json/`).then((r) => r.json()).then((a) => {
       if (!a.erro) setF((x) => ({ ...x, street: x.street || a.logradouro, district: x.district || a.bairro, city: a.localidade, state: a.uf }));
     }).catch(() => {});
-  }, [f.cep, subtotal]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.cep, cartKey]);
 
   if (!items.length) return <div className="py-20 text-center text-mute">Sua sacola está vazia. <Link href="/" className="text-gold underline">Ver produtos</Link></div>;
 
-  const pixUnitTotal = items.reduce((s, i) => s + (Math.round(i.price * (100 - pixPct)) / 100) * i.qty, 0);
-  const discount = method === 'pix' ? subtotal - pixUnitTotal : 0;
-  const total = subtotal - discount + (ship?.price ?? 0);
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const couponDiscount = coupon?.discount ?? 0;
+  const discount = method === 'pix' ? r2(((subtotal - couponDiscount) * pixPct) / 100) : 0;
+  const total = r2(subtotal - couponDiscount - discount + (ship?.price ?? 0));
+  const applyCoupon = async () => {
+    setCouponErr('');
+    const r = await fetch('/api/cupom/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: couponIn, subtotal }) });
+    const d = await r.json();
+    if (!r.ok) { setCoupon(null); setCouponErr(d.error); } else setCoupon({ code: d.code, discount: d.discount });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
     try {
       const r = await fetch('/api/checkout/', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...f, method, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }),
+        body: JSON.stringify({ ...f, method, shippingId: shipId, coupon: coupon?.code, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
@@ -79,7 +100,19 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
             {field('city', 'Cidade', { required: true, className: 'md:col-span-3' })}
             <div><label className="label">UF</label><select required className="input" value={f.state} onChange={set('state')}><option value="" />{UF.map((u) => <option key={u}>{u}</option>)}</select></div>
           </div>
-          {ship && <p className="mt-4 rounded-lg bg-panel p-3 text-sm">{ship.free ? <b className="text-gold">Frete grátis</b> : <>Frete: <b>{brl(ship.price)}</b></>} <span className="text-mute">· {ship.prazo}</span></p>}
+          {shipErr && <p className="mt-4 text-sm text-red-400">{shipErr}</p>}
+          {opts.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="label">Forma de envio</p>
+              {opts.map((o) => (
+                <label key={o.id} className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-3 text-sm ${shipId === o.id ? 'border-gold bg-panel' : 'border-line'}`}>
+                  <span className="flex items-center gap-3"><input type="radio" name="ship" checked={shipId === o.id} onChange={() => setShipId(o.id)} className="accent-[#d6b276]" />
+                    <span><b>{o.company}{o.name && o.name !== o.company ? ` ${o.name}` : ''}</b><br /><span className="text-xs text-mute">Chega em até {o.days} dias úteis após a postagem</span></span></span>
+                  <b className={o.free ? 'text-gold' : ''}>{o.free ? 'Grátis' : brl(o.price)}</b>
+                </label>
+              ))}
+            </div>
+          )}
         </section>
         <section className="rounded-2xl border border-line p-5">
           <h2 className="mb-4 text-sm font-extrabold uppercase tracking-widest text-gold">3. Pagamento</h2>
@@ -91,7 +124,7 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
               </label>
             ))}
           </div>
-          <p className="mt-3 text-xs text-mute">Você será levado ao ambiente seguro do Mercado Pago para concluir o pagamento.</p>
+          <p className="mt-3 text-xs text-mute">{method === 'pix' ? 'O QR Code do Pix aparece na próxima tela. Aprovação na hora.' : 'Você será levado ao ambiente seguro do Mercado Pago para pagar com cartão.'}</p>
         </section>
       </div>
       <aside className="h-fit rounded-2xl border border-line bg-panel p-5 lg:sticky lg:top-28">
@@ -103,9 +136,15 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
             <b>{brl(i.price * i.qty)}</b>
           </div>
         ))}
+        <div className="mt-4 flex gap-2">
+          <input value={couponIn} onChange={(e) => setCouponIn(e.target.value.toUpperCase())} placeholder="Cupom de desconto" className="input min-w-0 py-2" />
+          <button type="button" onClick={applyCoupon} className="btn-ghost shrink-0 px-4 py-2">Aplicar</button>
+        </div>
+        {couponErr && <p className="mt-1 text-xs text-red-400">{couponErr}</p>}
         <div className="mt-4 space-y-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
-          {discount > 0 && <div className="flex justify-between text-gold"><span>Desconto Pix</span><span>-{brl(discount)}</span></div>}
+          {coupon && <div className="flex justify-between text-gold"><span>Cupom {coupon.code} <button type="button" className="text-xs text-mute underline" onClick={() => { setCoupon(null); setCouponIn(''); }}>remover</button></span><span>-{brl(coupon.discount)}</span></div>}
+          {discount > 0 && <div className="flex justify-between text-gold"><span>Desconto Pix ({pixPct}%)</span><span>-{brl(discount)}</span></div>}
           <div className="flex justify-between"><span>Frete</span><span>{ship ? (ship.free ? 'Grátis' : brl(ship.price)) : 'informe o CEP'}</span></div>
           <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold"><span>Total</span><span>{brl(total)}</span></div>
           {method === 'cartao' && <p className="text-right text-xs text-mute">ou 12x de {brl(total / 12)}</p>}

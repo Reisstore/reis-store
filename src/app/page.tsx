@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Slider from '@/components/Slider';
 import ProductCard from '@/components/ProductCard';
 import { latest } from '@/lib/catalog';
+import { getSettings, n } from '@/lib/settings';
+import { brl } from '@/lib/money';
 
 const SECTIONS = [
   { path: 'calcados', title: 'Calçados', kicker: 'Os mais pedidos' },
@@ -16,13 +18,14 @@ export default async function Home() {
     { desktop: '/banners/slide-2.jpg', mobile: '/banners/slide-5.jpg', href: '/camisetas-polo/' },
     { desktop: '/banners/slide-3.jpg', mobile: '/banners/slide-6.jpg', href: '/produtos/' },
   ];
+  const freeMin = n((await getSettings()).frete_gratis_min);
   const data = await Promise.all(SECTIONS.map((s) => latest(s.path, 8)));
   return (
     <>
       <Slider slides={slides} />
       <section className="border-b border-line">
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 py-6 text-center text-xs md:grid-cols-4">
-          {[['💳', '12x no cartão', 'parcele suas compras'], ['⚡', '10% off no Pix', 'desconto automático'], ['🚛', 'Frete grátis', 'acima de R$ 399,99'], ['🔒', 'Compra segura', 'via Mercado Pago']].map(([i, t, s]) => (
+          {[['💳', '12x no cartão', 'parcele suas compras'], ['⚡', '10% off no Pix', 'desconto automático'], freeMin > 0 ? ['🚛', 'Frete grátis', `acima de ${brl(freeMin)}`] : ['🚛', 'Envio rápido', 'para todo o Brasil'], ['🔒', 'Compra segura', 'pagamento protegido']].map(([i, t, s]) => (
             <div key={t}><div className="text-xl">{i}</div><b className="block uppercase tracking-wider">{t}</b><span className="text-mute">{s}</span></div>
           ))}
         </div>
