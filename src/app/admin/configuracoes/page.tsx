@@ -1,3 +1,4 @@
+import PasswordInput from '@/components/PasswordInput';
 import { getSettings } from '@/lib/settings';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardEnabled } from '@/lib/pay';
@@ -54,9 +55,9 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
       <form action={changePassword} className="space-y-3 rounded-xl border border-line p-4">
         <h2 className="font-extrabold text-gold">Trocar senha do painel</h2>
         <div className="grid gap-3 md:grid-cols-3">
-          <input type="password" name="current" placeholder="Senha atual" className="input" required autoComplete="current-password" />
-          <input type="password" name="password" placeholder="Nova senha" className="input" required minLength={8} autoComplete="new-password" />
-          <input type="password" name="confirm" placeholder="Repita a nova" className="input" required minLength={8} autoComplete="new-password" />
+          <PasswordInput name="current" placeholder="Senha atual" required autoComplete="current-password" />
+          <PasswordInput name="password" placeholder="Nova senha" required minLength={8} autoComplete="new-password" />
+          <PasswordInput name="confirm" placeholder="Repita a nova" required minLength={8} autoComplete="new-password" />
         </div>
         <button className="btn-ghost">Trocar senha</button>
       </form>
