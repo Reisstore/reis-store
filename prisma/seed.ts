@@ -3,7 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const db = new PrismaClient();
+const url = process.env.DATABASE_URL || process.env.NETLIFY_DATABASE_URL;
+const db = new PrismaClient(url ? { datasources: { db: { url } } } : undefined);
 const root = process.cwd();
 const catalogo = JSON.parse(fs.readFileSync(path.join(root, 'data/catalogo.json'), 'utf8'));
 const paginas = JSON.parse(fs.readFileSync(path.join(root, 'data/paginas.json'), 'utf8'));
