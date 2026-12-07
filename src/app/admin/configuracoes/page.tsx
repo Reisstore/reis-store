@@ -1,5 +1,5 @@
 import { getSettings } from '@/lib/settings';
-import { saveConfig, registerSicoobWebhook } from '../actions';
+import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardEnabled } from '@/lib/pay';
 import { sicoobEnabled } from '@/lib/pay/sicoob';
 
@@ -13,7 +13,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
   const pix = pixGateway();
   return (
     <div className="max-w-3xl space-y-6">
-      {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : 'Salvo ✓'}</p>}
+      {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
       {searchParams.erro && <p className="rounded-lg bg-red-950 p-3 text-sm text-red-300">{searchParams.erro}</p>}
       <section className="grid gap-3 rounded-xl border border-line p-4 text-sm md:grid-cols-3">
         <p>Frete: {sf ? <b className="text-green-400">SuperFrete ativo</b> : <b className="text-red-400">SuperFrete sem token (usando tabela)</b>}</p>
@@ -50,6 +50,15 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
           </div>
         </section>
         <button className="btn-gold w-full">Salvar configurações</button>
+      </form>
+      <form action={changePassword} className="space-y-3 rounded-xl border border-line p-4">
+        <h2 className="font-extrabold text-gold">Trocar senha do painel</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <input type="password" name="current" placeholder="Senha atual" className="input" required autoComplete="current-password" />
+          <input type="password" name="password" placeholder="Nova senha" className="input" required minLength={8} autoComplete="new-password" />
+          <input type="password" name="confirm" placeholder="Repita a nova" className="input" required minLength={8} autoComplete="new-password" />
+        </div>
+        <button className="btn-ghost">Trocar senha</button>
       </form>
       {sicoobEnabled() && (
         <form action={registerSicoobWebhook} className="rounded-xl border border-line p-4 text-sm">

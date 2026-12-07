@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminToken } from './lib/auth';
-export async function middleware(req: NextRequest) {
+// Só barra quem não tem o cookie; a conferência de verdade é feita no servidor (layout e ações do painel).
+export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith('/admin/login')) return NextResponse.next();
-  const t = await adminToken();
-  if (!t || req.cookies.get('rs_admin')?.value !== t) return NextResponse.redirect(new URL('/admin/login/', req.url));
-  return NextResponse.next();
+  const headers = new Headers(req.headers);
+  headers.set('x-pathname', pathname);
+  if (!pathname.startsWith('/admin/login') && !req.cookies.get('rs_admin')) return NextResponse.redirect(new URL('/admin/login/', req.url));
+  return NextResponse.next({ request: { headers } });
 }
 export const config = { matcher: ['/admin/:path*'] };

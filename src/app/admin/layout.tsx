@@ -1,8 +1,14 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { logout } from './actions';
+import { isAdmin } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Painel', robots: { index: false } };
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const path = headers().get('x-pathname') ?? '';
+  if (path.startsWith('/admin/login')) return <div className="mx-auto max-w-6xl px-4 py-6">{children}</div>;
+  if (!(await isAdmin())) redirect('/admin/login/');
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="mb-6 flex items-center gap-4 border-b border-line pb-4 text-sm">

@@ -1,27 +1,47 @@
 'use server';
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/db';
-import { adminToken } from '@/lib/auth';
+import { isAdmin, checkPassword, hasPassword, setPassword, startSession, endSession } from '@/lib/auth';
 import { saveSettings, DEFAULTS } from '@/lib/settings';
 import { sicoobRegisterWebhook } from '@/lib/pay/sicoob';
 import { SITE } from '@/lib/config';
 
 async function guard() {
-  const t = await adminToken();
-  if (!t || cookies().get('rs_admin')?.value !== t) throw new Error('não autorizado');
+  if (!(await isAdmin())) throw new Error('não autorizado');
 }
 
 export async function login(fd: FormData) {
-  const t = await adminToken();
-  if (t && fd.get('password') === process.env.ADMIN_PASSWORD) {
-    cookies().set('rs_admin', t, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+  if (await checkPassword(String(fd.get('password') ?? ''))) {
+    await startSession();
     redirect('/admin/');
   }
   redirect('/admin/login/?erro=1');
 }
-export async function logout() { cookies().delete('rs_admin'); redirect('/admin/login/'); }
+
+/** Primeiro acesso: cria a senha do painel (só funciona enquanto não existe nenhuma senha). */
+export async function setupPassword(fd: FormData) {
+  if (await hasPassword()) redirect('/admin/login/');
+  const pw = String(fd.get('password') ?? '');
+  if (pw.length < 8) redirect('/admin/login/?erro=curta');
+  if (pw !== String(fd.get('confirm') ?? '')) redirect('/admin/login/?erro=diferente');
+  await setPassword(pw);
+  await startSession();
+  redirect('/admin/');
+}
+
+export async function changePassword(fd: FormData) {
+  await guard();
+  if (process.env.ADMIN_PASSWORD) redirect('/admin/configuracoes/?erro=' + encodeURIComponent('A senha está definida no Netlify (ADMIN_PASSWORD). Troque por lá.'));
+  if (!(await checkPassword(String(fd.get('current') ?? '')))) redirect('/admin/configuracoes/?erro=' + encodeURIComponent('Senha atual incorreta'));
+  const pw = String(fd.get('password') ?? '');
+  if (pw.length < 8 || pw !== String(fd.get('confirm') ?? '')) redirect('/admin/configuracoes/?erro=' + encodeURIComponent('Nova senha: mínimo 8 caracteres e igual nos dois campos'));
+  await setPassword(pw);
+  await startSession();
+  redirect('/admin/configuracoes/?ok=senha');
+}
+
+export async function logout() { endSession(); redirect('/admin/login/'); }
 
 export async function updateOrder(fd: FormData) {
   await guard();
