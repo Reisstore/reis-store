@@ -1,6 +1,6 @@
 [build]
   # cria/atualiza as tabelas no Neon, importa o catálogo só se o banco estiver vazio e gera o site
-  command = "export DATABASE_URL=${DATABASE_URL:-$NETLIFY_DATABASE_URL} DIRECT_URL=${DIRECT_URL:-${NETLIFY_DATABASE_URL_UNPOOLED:-$NETLIFY_DATABASE_URL}} && npx prisma db push --skip-generate && npx prisma generate && npx tsx prisma/seed.ts && npx next build"
+  command = "export DATABASE_URL=${DATABASE_URL:-${NETLIFY_DB_URL:-$NETLIFY_DATABASE_URL}} && export DIRECT_URL=${DIRECT_URL:-$DATABASE_URL} && npx prisma db push --skip-generate && npx prisma generate && npx tsx prisma/seed.ts && npx next build"
   publish = ".next"
 
 [build.environment]
