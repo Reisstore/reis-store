@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await get(params.handle);
   if (!p) return {};
   return {
-    title: p.seoTitle || p.name,
+    title: p.seoTitle ? { absolute: p.seoTitle } : p.name,
     description: p.seoDescription || `${p.name} na Reis Store. ${PIX_DESCONTO}% off no Pix ou em até 12x.`,
     alternates: { canonical: `/produtos/${p.handle}/` },
     openGraph: { images: p.images.slice(0, 1), type: 'website' },
