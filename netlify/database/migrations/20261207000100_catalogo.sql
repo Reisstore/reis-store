@@ -25,7 +25,6 @@ INSERT INTO public."Category" (id, name, path, "parentId", "position", visible) 
 INSERT INTO public."Category" (id, name, path, "parentId", "position", visible) VALUES (107, 'Nike Air Force 1', 'calcados/nike/air-force-1', 88, 50, true);
 INSERT INTO public."Category" (id, name, path, "parentId", "position", visible) VALUES (22, 'Adidas Samba OG', 'calcados/adidas/samba-og', 2, 50, true);
 INSERT INTO public."Category" (id, name, path, "parentId", "position", visible) VALUES (43, 'Adidas Campus 00s', 'calcados/adidas/campus-00s', 2, 50, true);
-\restrict oCQotARKW3HHh1OvoOTLrd5l1ZeWd93d4fuMalCgyF6kRZlg7C3UxXhVKSJQjdE
 INSERT INTO public."Page" (id, slug, title, html) VALUES (1, 'trocas-e-devolucoes', 'Trocas e Devoluções', '<p>A <strong>Reis Store</strong> é uma loja 100% online e queremos que você compre com tranquilidade. Confira abaixo como funcionam trocas e devoluções.</p>
 <h3>1. Arrependimento: até 7 dias</h3>
 <p>Para compras feitas pelo site, você pode desistir em até <strong>7 (sete) dias corridos após o recebimento</strong> do pedido, conforme o art. 49 do Código de Defesa do Consumidor. Nesse caso, a devolução é <strong>gratuita</strong> e você recebe o <strong>reembolso integral</strong> do valor pago, incluindo o frete.</p>
@@ -3394,7 +3393,6 @@ INSERT INTO public."Variant" (id, "productId", size, stock, sku, "position") VAL
 INSERT INTO public."Variant" (id, "productId", size, stock, sku, "position") VALUES (4011, 421, 'P', 3, NULL, 0);
 INSERT INTO public."Variant" (id, "productId", size, stock, sku, "position") VALUES (4012, 421, 'M', 3, NULL, 1);
 INSERT INTO public."Variant" (id, "productId", size, stock, sku, "position") VALUES (4013, 421, 'G', 3, NULL, 2);
-\unrestrict oCQotARKW3HHh1OvoOTLrd5l1ZeWd93d4fuMalCgyF6kRZlg7C3UxXhVKSJQjdE
 SELECT pg_catalog.setval('public."Category_id_seq"', 1650, true);
 SELECT pg_catalog.setval('public."Page_id_seq"', 12, true);
 SELECT pg_catalog.setval('public."Product_id_seq"', 842, true);
