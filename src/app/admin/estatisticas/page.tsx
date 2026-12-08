@@ -30,7 +30,7 @@ export default async function Estatisticas({ searchParams }: { searchParams: { d
   for (const o of orders) for (const i of o.items) { const p = prod.get(i.name) ?? { qty: 0, total: 0 }; p.qty += i.qty; p.total += Number(i.unitPrice) * i.qty; prod.set(i.name, p); }
   const top = Array.from(prod.entries()).sort((a, b) => b[1].qty - a[1].qty).slice(0, 10);
   const group = (f: (o: (typeof orders)[number]) => string) => { const m = new Map<string, { n: number; v: number }>(); for (const o of orders) { const k = f(o); const x = m.get(k) ?? { n: 0, v: 0 }; x.n++; x.v += Number(o.total); m.set(k, x); } return Array.from(m.entries()).sort((a, b) => b[1].v - a[1].v); };
-  const pay = group((o) => `${o.payMethod === 'cartao' ? 'Cartão' : 'Pix'}${o.gateway ? ` · ${o.gateway}` : ''}`);
+  const pay = group((o) => `${o.payMethod === 'cartao' ? 'Cartão' : o.payMethod === 'nupay' ? 'NuPay' : 'Pix'}${o.gateway ? ` · ${o.gateway}` : ''}`);
   const uf = group((o) => o.state);
   return (
     <div>

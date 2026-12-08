@@ -1,8 +1,11 @@
+'use client';
 import Link from 'next/link';
-import { brl, parcelaTxt } from '@/lib/money';
+import { brl, parcelaTxt, withOff } from '@/lib/money';
+import { usePay } from './PayProvider';
 import type { Card } from '@/lib/catalog';
-// Card igual ao tema Recife: foto 3:4, nome, preço, preço riscado, % OFF e parcelas em amarelo.
+// Card igual ao tema Recife: foto 3:4, nome, preço, preço riscado, % OFF, preço no Pix e parcelas.
 export default function ProductCard({ p, boxed = false }: { p: Card; boxed?: boolean }) {
+  const pay = usePay();
   const price = p.promo ?? p.price;
   const off = p.promo && p.price > p.promo ? Math.round((1 - p.promo / p.price) * 100) : 0;
   return (
@@ -18,7 +21,8 @@ export default function ProductCard({ p, boxed = false }: { p: Card; boxed?: boo
           {off > 0 && <span className="text-[11px] text-accent">-{off}% OFF</span>}
         </div>
         {off > 0 && <span className="text-[12px] text-neutral-500 line-through">{brl(p.price)}</span>}
-        <span className="mt-1.5 text-[11px] text-accent md:text-[12px]">{parcelaTxt(price)}</span>
+        {pay.pix > 0 && <span className="mt-1 text-[12px] text-neutral-800"><b className="font-semibold">{brl(withOff(price, pay.pix))}</b> no Pix</span>}
+        <span className="mt-0.5 text-[11px] text-accent md:text-[12px]">{parcelaTxt(price)}</span>
       </div>
     </Link>
   );

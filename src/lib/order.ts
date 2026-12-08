@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { db } from './db';
-import { num, PIX_DESCONTO } from './money';
+import { num } from './money';
+import { payDiscounts } from './discounts';
 import { quoteShipping, type ShipItem } from './shipping';
 import { getSettings, n } from './settings';
 
 export const checkoutSchema = z.object({
   items: z.array(z.object({ variantId: z.number().int(), qty: z.number().int().min(1).max(10) })).min(1).max(30),
-  method: z.enum(['pix', 'cartao']),
+  method: z.enum(['pix', 'cartao', 'nupay']),
   shippingId: z.string().min(1),
   coupon: z.string().max(40).optional(),
   name: z.string().min(3).max(120),
@@ -65,7 +66,9 @@ export async function priceCart(input: Pick<CheckoutInput, 'items' | 'method' | 
   const cp = await findCoupon(input.coupon, subtotal);
   if (cp.error) throw new Error(cp.error);
   const afterCoupon = r2(subtotal - cp.discount);
-  const pixDiscount = input.method === 'pix' ? r2((afterCoupon * PIX_DESCONTO) / 100) : 0;
+  const pd = await payDiscounts();
+  const pct = input.method === 'pix' ? pd.pix : input.method === 'nupay' ? pd.nupay : 0;
+  const pixDiscount = r2((afterCoupon * pct) / 100); // desconto da forma de pagamento (Pix ou NuPay)
   const options = await quoteShipping(input.cep, shipItems(lines), subtotal);
   const ship = options.find((o) => o.id === input.shippingId);
   if (!ship) throw new Error('Opção de frete indisponível. Recalcule o frete.');

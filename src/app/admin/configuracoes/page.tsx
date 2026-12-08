@@ -2,7 +2,7 @@ import PasswordInput from '@/components/PasswordInput';
 import { PageHead } from '@/components/admin/ui';
 import { getSettings } from '@/lib/settings';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
-import { pixGateway, cardGateway, availableGateways } from '@/lib/pay';
+import { pixGateway, cardGateway, availableGateways, nupayEnabled } from '@/lib/pay';
 import { sicoobEnabled } from '@/lib/pay/sicoob';
 
 const F = ({ name, label, value, hint }: { name: string; label: string; value: string; hint?: string }) => (
@@ -21,15 +21,21 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
       <PageHead title="Configurações" sub="Pagamentos, frete e acesso ao painel" />
       {searchParams.ok && <p className="ok-box">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
       {searchParams.erro && <p className="err-box">{searchParams.erro}</p>}
-      <section className="grid gap-3 card text-sm md:grid-cols-3">
+      <section className="grid gap-3 card text-sm md:grid-cols-4">
         <p>Frete: {sf ? <b className="text-[#1e7d3a]">SuperFrete ativo</b> : <b className="text-[#b42318]">SuperFrete sem token (usando tabela)</b>}</p>
         <p>Pix: {pix ? <b className="text-[#1e7d3a]">{NOME[pix]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
         <p>Cartão: {card ? <b className="text-[#1e7d3a]">{NOME[card]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
+        <p>NuPay: {nupayEnabled() ? <b className="text-[#1e7d3a]">conectado{process.env.NUPAY_SANDBOX === '1' ? ' (teste)' : ''}</b> : <b className="text-[#6d7175]">não conectado</b>}</p>
       </section>
       <form action={saveConfig} className="space-y-6">
         <section className="space-y-3 card">
           <h2 className="text-[15px] font-semibold">Pagamentos</h2>
           <p className="text-xs text-mute">Conectados: Nubank {ok.nubank ? '✓' : '✗'} · InfinitePay {ok.infinitepay ? '✓' : '✗'} · Mercado Pago {ok.mercadopago ? '✓' : '✗'} · Sicoob {ok.sicoob ? '✓' : '✗'}</p>
+          <div className="grid gap-3 rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3 md:grid-cols-2">
+            <p className="text-[13px] font-medium md:col-span-2">Desconto por forma de pagamento (sobre os produtos, depois do cupom; o frete não tem desconto)</p>
+            <F name="desconto_pix" label="Desconto no Pix (%)" value={s.desconto_pix} hint="Aparece em todos os produtos, no carrinho e no checkout" />
+            <F name="desconto_nupay" label="Desconto no NuPay (%)" value={s.desconto_nupay} hint="Vale à vista ou parcelado. Só aparece com a NuPay conectada." />
+          </div>
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className="label">Pix recebe por</label>
               <select name="gateway_pix" defaultValue={s.gateway_pix} className="input">
@@ -51,7 +57,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="nubank_nome" label="Nome do recebedor" value={s.nubank_nome} hint="Como aparece no Nubank (até 25 letras)" />
             <F name="nubank_cidade" label="Cidade" value={s.nubank_cidade} />
           </div>
-          <p className="text-[11px] text-mute">Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Manage → Keys and secrets).</p>
+          <p className="text-[11px] text-mute">NuPay, Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Project configuration → Environment variables). NuPay: NUPAY_MERCHANT_KEY e NUPAY_MERCHANT_TOKEN. Endereço de aviso (callback) para informar à NuPay: {process.env.SITE_URL ?? 'https://reisstoremg.com'}/api/webhooks/nupay/</p>
         </section>
         <section className="space-y-3 card">
           <h2 className="text-[15px] font-semibold">Endereços de envio (origem)</h2>

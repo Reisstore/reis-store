@@ -31,10 +31,10 @@ export default async function OrderDetail({ params }: { params: { id: string } }
             <div className="mt-3 border-t border-[#e3e5e8] pt-3 text-[13px]">
               <Row l="Subtotal" v={brl(o.subtotal)} />
               {o.couponCode && <Row l={`Cupom ${o.couponCode}`} v={`-${brl(o.couponDiscount)}`} />}
-              {Number(o.discount) > 0 && <Row l="Desconto Pix" v={`-${brl(o.discount)}`} />}
+              {Number(o.discount) > 0 && <Row l={`Desconto ${o.payMethod === 'nupay' ? 'NuPay' : 'Pix'}`} v={`-${brl(o.discount)}`} />}
               <Row l={`Frete${o.shippingService ? ` (${o.shippingService})` : ''}`} v={brl(o.shipping)} />
               <Row l="Total" v={brl(o.total)} b />
-              <p className="mt-1 text-[12px] text-[#6d7175]">{o.payMethod === 'cartao' ? 'Cartão' : 'Pix'}{o.gateway ? ` via ${o.gateway}` : ''}{o.paidAt ? ` · pago em ${fmtDate(o.paidAt)}` : ''}{o.mpPaymentId ? ` · MP #${o.mpPaymentId}` : ''}</p>
+              <p className="mt-1 text-[12px] text-[#6d7175]">{o.payMethod === 'cartao' ? 'Cartão' : o.payMethod === 'nupay' ? 'NuPay' : 'Pix'}{o.gateway ? ` via ${o.gateway}` : ''}{o.paidAt ? ` · pago em ${fmtDate(o.paidAt)}` : ''}{o.mpPaymentId ? ` · MP #${o.mpPaymentId}` : ''}</p>
             </div>
           </div>
           <form action={updateOrder} className="card space-y-4">

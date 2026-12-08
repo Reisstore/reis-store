@@ -5,6 +5,8 @@ import { mpEnabled, mpPix, mpPixStatus, mpCardCheckout } from './mercadopago';
 import { sicoobEnabled, sicoobPix, sicoobPixStatus } from './sicoob';
 import { ipCreateLink, ipPaymentCheck } from './infinitepay';
 import { buildPixCode, type KeyType } from './pixstatic';
+import { nupayEnabled, nupayCreate, nupayStatus } from './nupay';
+export { nupayEnabled };
 import type { Payer, PixCharge } from './types';
 
 export type PixGw = 'sicoob' | 'mercadopago' | 'infinitepay' | 'nubank';
@@ -83,11 +85,39 @@ export async function refreshInfinitePay(orderId: number, hint?: { transaction_n
   return 'pago';
 }
 
+/** Cria (ou recria, se o cliente desistiu no app) o pagamento NuPay do pedido e devolve o link do app do Nubank. */
+export async function startNupay(orderId: number, siteUrl: string) {
+  const o = await db.order.findUniqueOrThrow({ where: { id: orderId } });
+  const r = await nupayCreate({
+    code: o.code, retry: !!o.mpPreference, total: Number(o.total), shipping: Number(o.shipping), shippingCompany: o.shippingService ?? '', siteUrl,
+    payer: { name: o.name, email: o.email, cpf: o.cpf, phone: o.phone },
+    address: { cep: o.cep, street: o.street, number: o.number, complement: o.complement, district: o.district, city: o.city, state: o.state },
+  });
+  await db.order.update({ where: { id: o.id }, data: { gateway: 'nupay', mpPreference: r.ref } });
+  return r.url;
+}
+
+/** Confere na NuPay se o pedido foi pago (callback, volta do app e página do pedido). */
+export async function refreshNupay(orderId: number) {
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o || o.status !== 'pendente' || o.gateway !== 'nupay' || !o.mpPreference || !nupayEnabled()) return o?.status;
+  const st = await nupayStatus(o.mpPreference);
+  if (st.status !== 'pago') return o.status; // cancelado na NuPay: o cliente pode tentar de novo pela página do pedido
+  if (st.amount != null && st.amount + 0.01 < Number(o.total)) {
+    await db.order.update({ where: { id: o.id }, data: { notes: `ATENÇÃO: NuPay pago R$ ${st.amount.toFixed(2)} menor que o total` } });
+    return o.status;
+  }
+  await markPaid(o.id, o.mpPreference);
+  if (st.detail) await db.order.update({ where: { id: o.id }, data: { notes: [o.notes, `NuPay: ${st.detail}`].filter(Boolean).join(' | ') } });
+  return 'pago';
+}
+
 /** Confere se o Pix com QR (Sicoob/MP) foi pago. */
 export async function refreshPix(orderId: number) {
   const o = await db.order.findUnique({ where: { id: orderId } });
   if (!o || o.status !== 'pendente') return o?.status;
   if (o.gateway === 'infinitepay') return refreshInfinitePay(o.id);
+  if (o.gateway === 'nupay') return refreshNupay(o.id);
   if (o.gateway === 'nubank') return o.status; // Pix direto: confirmação manual no painel
   if (!o.pixTxid) return o.status;
   const st = o.gateway === 'sicoob' ? await sicoobPixStatus(o.pixTxid, Number(o.total)) : await mpPixStatus(o.pixTxid);

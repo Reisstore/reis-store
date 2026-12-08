@@ -7,7 +7,7 @@ const Pay = ({ t, c = '#000' }: { t: string; c?: string }) => (
   <span className="inline-grid h-[24px] min-w-[38px] place-items-center rounded-[3px] border border-neutral-300 bg-white px-1.5 text-[9px] font-bold uppercase" style={{ color: c }}>{t}</span>
 );
 
-export default function Footer({ links, welcome }: { links: L[]; welcome?: string | null }) {
+export default function Footer({ links, welcome, nupay }: { links: L[]; welcome?: string | null; nupay?: boolean }) {
   const phone = SITE.whatsapp;
   return (
     <footer className="bg-white text-black">
@@ -40,7 +40,7 @@ export default function Footer({ links, welcome }: { links: L[]; welcome?: strin
         <div className="container-rs grid gap-5 py-6 md:grid-cols-2">
           <div className="flex flex-wrap items-center gap-2 text-[14px]">
             <span className="mr-2">Meios de pagamento</span>
-            <Pay t="Pix" c="#32bcad" /><Pay t="Visa" c="#1a1f71" /><Pay t="Master" c="#eb001b" /><Pay t="Elo" /><Pay t="Amex" c="#2e77bc" /><Pay t="Hiper" c="#b3131b" />
+            <Pay t="Pix" c="#32bcad" />{nupay && <Pay t="NuPay" c="#820ad1" />}<Pay t="Visa" c="#1a1f71" /><Pay t="Master" c="#eb001b" /><Pay t="Elo" /><Pay t="Amex" c="#2e77bc" /><Pay t="Hiper" c="#b3131b" />
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[14px]">
             <span className="mr-2">Meios de envio</span>
@@ -50,7 +50,8 @@ export default function Footer({ links, welcome }: { links: L[]; welcome?: strin
       </div>
       <div className="bg-[#e6e6e6]">
         <div className="container-rs flex flex-col gap-2 py-4 text-[11px] md:flex-row md:items-center md:justify-between">
-          <span>Copyright {SITE.legal} - {new Date().getFullYear()}. Todos os direitos reservados.</span>
+          <span>Copyright Reis Store · CNPJ {SITE.cnpj} - {new Date().getFullYear()}. Todos os direitos reservados.</span>
+          <span className="flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg> Site seguro · conexão criptografada (HTTPS)</span>
         </div>
       </div>
     </footer>

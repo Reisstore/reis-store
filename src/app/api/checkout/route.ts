@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { checkoutSchema, priceCart, newCode } from '@/lib/order';
-import { createPix, createRedirectCheckout, pixGateway, cardGateway } from '@/lib/pay';
+import { createPix, createRedirectCheckout, pixGateway, cardGateway, nupayEnabled, startNupay } from '@/lib/pay';
 import { SITE } from '@/lib/config';
 
 export async function POST(req: Request) {
   const parsed = checkoutSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Dados inválidos' }, { status: 400 });
   const d = parsed.data;
-  const gw = d.method === 'pix' ? await pixGateway() : await cardGateway();
-  if (!gw) return NextResponse.json({ error: `${d.method === 'pix' ? 'Pix' : 'Cartão'} indisponível no momento. Fale conosco no WhatsApp.` }, { status: 400 });
+  const gw = d.method === 'pix' ? await pixGateway() : d.method === 'nupay' ? (nupayEnabled() ? 'nupay' : null) : await cardGateway();
+  if (!gw) return NextResponse.json({ error: `${d.method === 'pix' ? 'Pix' : d.method === 'nupay' ? 'NuPay' : 'Cartão'} indisponível no momento. Escolha outra forma de pagamento ou fale conosco no WhatsApp.` }, { status: 400 });
   let orderId: number | null = null;
   try {
     const c = await priceCart(d);
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
     });
     orderId = order.id;
     const payer = { name: d.name, email: d.email, cpf: d.cpf, phone: d.phone };
+    if (gw === 'nupay') return NextResponse.json({ code, url: await startNupay(order.id, SITE.url) });
     if (gw === 'sicoob' || gw === 'nubank' || (d.method === 'pix' && gw === 'mercadopago')) {
       const pix = await createPix(gw, code, c.total, payer, SITE.url);
       await db.order.update({ where: { id: order.id }, data: { gateway: pix.gateway, pixTxid: pix.txid, pixCode: pix.code, pixQr: pix.qr, pixExpiresAt: pix.expiresAt } });
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ code, url: ext.url });
   } catch (e: any) {
     console.error('[checkout]', e);
-    const gatewayErr = /Mercado Pago|Sicoob|InfinitePay|gateway|timeout/i.test(e.message ?? '');
+    const gatewayErr = /Mercado Pago|Sicoob|InfinitePay|NuPay|gateway|timeout/i.test(e.message ?? '');
     if (orderId) await db.order.update({ where: { id: orderId }, data: { status: 'cancelado', notes: `Falha ao gerar pagamento: ${String(e.message).slice(0, 300)}` } });
     return NextResponse.json({ error: gatewayErr ? 'Não conseguimos gerar o pagamento agora. Tente de novo ou fale conosco no WhatsApp.' : e.message }, { status: 400 });
   }

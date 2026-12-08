@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
-import { brl } from '@/lib/money';
+import { brl, parcelas } from '@/lib/money';
+import { usePay } from './PayProvider';
+import { PixMark, NuMark, CardMark } from './PayIcons';
+import { SITE } from '@/lib/config';
 
 const UF = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const mask = {
@@ -11,10 +14,11 @@ const mask = {
   phone: (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d{1,4})$/, '$1-$2'),
 };
 
-export default function CheckoutForm({ pixPct }: { pixPct: number }) {
+export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
   const { items, subtotal } = useCart();
+  const pay = usePay();
   const [f, setF] = useState({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
-  const [method, setMethod] = useState<'pix' | 'cartao'>('pix');
+  const [method, setMethod] = useState<'pix' | 'cartao' | 'nupay'>('pix');
   type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean };
   const [opts, setOpts] = useState<Opt[]>([]);
   const [shipId, setShipId] = useState('');
@@ -51,7 +55,10 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
 
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const couponDiscount = coupon?.discount ?? 0;
-  const discount = method === 'pix' ? r2(((subtotal - couponDiscount) * pixPct) / 100) : 0;
+  const pct = method === 'pix' ? pay.pix : method === 'nupay' ? pay.nupay : 0;
+  const discount = r2(((subtotal - couponDiscount) * pct) / 100);
+  const base = r2(subtotal - couponDiscount + (ship?.price ?? 0));
+  const totalFor = (p: number) => r2(subtotal - couponDiscount - r2(((subtotal - couponDiscount) * p) / 100) + (ship?.price ?? 0));
   const total = r2(subtotal - couponDiscount - discount + (ship?.price ?? 0));
   const applyCoupon = async () => {
     setCouponErr('');
@@ -116,15 +123,28 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
         </section>
         <section className="rounded-2xl border border-line p-5">
           <h2 className="mb-4 text-sm font-extrabold uppercase tracking-widest text-gold">3. Pagamento</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {([['pix', `Pix · ${pixPct}% OFF`, 'Aprovação na hora'], ['cartao', 'Cartão de crédito', 'Em até 12x']] as const).map(([v, t, s]) => (
-              <label key={v} className={`cursor-pointer rounded-xl border-2 p-4 ${method === v ? 'border-gold bg-panel' : 'border-line'}`}>
-                <input type="radio" name="m" className="sr-only" checked={method === v} onChange={() => setMethod(v)} />
-                <b className="block">{t}</b><span className="text-xs text-mute">{s}</span>
+          <div className="space-y-2.5">
+            {([
+              ['pix', <PixMark key="i" size={22} />, 'Pix', pay.pix, pixManual ? 'Pague pelo app do seu banco com QR Code ou Copia e Cola' : 'Aprovação na hora pelo app do seu banco', 'bg-[#e7f6ec] text-ok'],
+              ...(pay.nupayOn ? [['nupay', <NuMark key="i" size={22} />, 'NuPay', pay.nupay, 'Pague pelo app do Nubank, à vista ou parcelado', 'bg-[#f3e8fb] text-[#820ad1]']] : []),
+              ['cartao', <CardMark key="i" size={22} />, 'Cartão de crédito', 0, `Em até ${parcelas(base || subtotal)}x sem juros`, ''],
+            ] as [typeof method, React.ReactNode, string, number, string, string][]).map(([v, icon, t, off, sub, tag]) => (
+              <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${method === v ? 'border-black bg-panel' : 'border-line hover:border-neutral-400'}`}>
+                <input type="radio" name="m" className="h-4 w-4 accent-black" checked={method === v} onChange={() => setMethod(v)} />
+                <span className="grid w-7 place-items-center">{icon}</span>
+                <span className="flex-1">
+                  <b className="flex flex-wrap items-center gap-2 text-[15px] font-semibold">{t}{off > 0 && <span className={`rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${tag}`}>{off}% OFF</span>}</b>
+                  <span className="text-xs text-mute">{sub}</span>
+                </span>
+                <span className="text-right text-sm font-semibold">{ship ? brl(totalFor(off)) : ''}</span>
               </label>
             ))}
           </div>
-          <p className="mt-3 text-xs text-mute">{method === 'pix' ? 'O QR Code do Pix aparece na próxima tela. Aprovação na hora.' : 'Você será levado ao ambiente seguro do Mercado Pago para pagar com cartão.'}</p>
+          <p className="mt-3 text-xs text-mute">
+            {method === 'pix' && <>O QR Code aparece na próxima tela. O pagamento vai direto para a <b>Reis Store · CNPJ {SITE.cnpj}</b>. Confira esse nome no app do seu banco antes de confirmar.</>}
+            {method === 'nupay' && <>Na próxima tela você é levado ao app do Nubank para aprovar o pagamento com segurança. A confirmação é automática.</>}
+            {method === 'cartao' && <>Na próxima tela você paga no ambiente seguro do nosso parceiro de pagamentos. Não guardamos os dados do seu cartão.</>}
+          </p>
         </section>
       </div>
       <aside className="h-fit rounded-2xl border border-line bg-panel p-5 lg:sticky lg:top-28">
@@ -144,13 +164,18 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
         <div className="mt-4 space-y-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
           {coupon && <div className="flex justify-between text-gold"><span>Cupom {coupon.code} <button type="button" className="text-xs text-mute underline" onClick={() => { setCoupon(null); setCouponIn(''); }}>remover</button></span><span>-{brl(coupon.discount)}</span></div>}
-          {discount > 0 && <div className="flex justify-between text-gold"><span>Desconto Pix ({pixPct}%)</span><span>-{brl(discount)}</span></div>}
+          {discount > 0 && <div className={`flex justify-between ${method === 'nupay' ? 'text-[#820ad1]' : 'text-ok'}`}><span>Desconto {method === 'nupay' ? 'NuPay' : 'Pix'} ({pct}%)</span><span>-{brl(discount)}</span></div>}
           <div className="flex justify-between"><span>Frete</span><span>{ship ? (ship.free ? 'Grátis' : brl(ship.price)) : 'informe o CEP'}</span></div>
           <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold"><span>Total</span><span>{brl(total)}</span></div>
-          {method === 'cartao' && <p className="text-right text-xs text-mute">ou 12x de {brl(total / 12)}</p>}
+          {method === 'cartao' && <p className="text-right text-xs text-mute">em até {parcelas(total)}x de {brl(total / parcelas(total))} sem juros</p>}
         </div>
         {err && <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</p>}
-        <button disabled={busy || !ship} className="btn-gold mt-5 w-full py-4 disabled:opacity-50">{busy ? 'Aguarde...' : method === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão'}</button>
+        <button disabled={busy || !ship} className="btn-gold mt-5 w-full py-4 disabled:opacity-50">{busy ? 'Aguarde...' : method === 'pix' ? 'Pagar com Pix' : method === 'nupay' ? 'Pagar com NuPay' : 'Pagar com cartão'}</button>
+        <div className="mt-4 space-y-1.5 text-[12px] text-mute">
+          <p className="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg> Compra segura · conexão criptografada</p>
+          <p className="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" /></svg> Troca fácil em até 7 dias</p>
+          <p className="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" /></svg> Reis Store · CNPJ {SITE.cnpj}</p>
+        </div>
       </aside>
     </form>
   );

@@ -1,9 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useCart } from './CartProvider';
-import { brl } from '@/lib/money';
+import { brl, withOff } from '@/lib/money';
+import { usePay } from './PayProvider';
 
-export default function CartDrawer({ freeMin, pixPct }: { freeMin: number; pixPct: number }) {
+export default function CartDrawer({ freeMin }: { freeMin: number }) {
+  const pay = usePay();
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
   const falta = Math.max(0, freeMin - subtotal);
   return (
@@ -44,7 +46,9 @@ export default function CartDrawer({ freeMin, pixPct }: { freeMin: number; pixPc
         {items.length > 0 && (
           <div className="border-t border-line p-5">
             <div className="flex justify-between text-sm"><span>Subtotal</span><b>{brl(subtotal)}</b></div>
-            <div className="mb-4 flex justify-between text-xs text-gold"><span>No Pix ({pixPct}% off)</span><b>{brl(subtotal * (1 - pixPct / 100))}</b></div>
+            {pay.pix > 0 && <div className="flex justify-between text-xs text-ok"><span>No Pix ({pay.pix}% OFF)</span><b>{brl(withOff(subtotal, pay.pix))}</b></div>}
+            {pay.nupay > 0 && <div className="flex justify-between text-xs text-[#820ad1]"><span>Com NuPay ({pay.nupay}% OFF)</span><b>{brl(withOff(subtotal, pay.nupay))}</b></div>}
+            <div className="mb-4" />
             <Link href="/checkout/" onClick={() => setOpen(false)} className="btn-gold w-full">Finalizar compra</Link>
           </div>
         )}

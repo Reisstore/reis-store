@@ -16,7 +16,8 @@ import { CartProvider } from '@/components/CartProvider';
 import { buildNav, welcomeCoupon } from '@/lib/nav';
 import { SITE } from '@/lib/config';
 import { getSettings, n } from '@/lib/settings';
-import { PIX_DESCONTO } from '@/lib/money';
+import { payDiscounts } from '@/lib/discounts';
+import { PayProvider } from '@/components/PayProvider';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -32,21 +33,23 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (path.startsWith('/admin')) {
     return <html lang="pt-BR"><body className="min-h-screen bg-[#f6f6f7] text-black">{children}</body></html>;
   }
-  const [nav, s, welcome] = await Promise.all([buildNav(), getSettings(), welcomeCoupon()]);
+  const [nav, s, welcome, pay] = await Promise.all([buildNav(), getSettings(), welcomeCoupon(), payDiscounts()]);
   const freeMin = n(s.frete_gratis_min);
-  const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin)];
+  const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin, pay.pix, pay.nupay)];
   const links = nav.map((x) => ({ label: x.label, href: x.href }));
   return (
     <html lang="pt-BR">
       <body className="min-h-screen bg-white text-black">
+        <PayProvider value={pay}>
         <CartProvider>
           <Header nav={nav} adbar={adbar} />
           <main>{children}</main>
-          <Footer links={links} welcome={welcome?.banner} />
-          <CartDrawer freeMin={freeMin} pixPct={PIX_DESCONTO} />
+          <Footer links={links} welcome={welcome?.banner} nupay={pay.nupayOn} />
+          <CartDrawer freeMin={freeMin} />
           <WhatsAppButton />
           <CookieNotice />
         </CartProvider>
+        </PayProvider>
         {process.env.GTM_ID && (
           <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${process.env.GTM_ID}');` }} />
         )}

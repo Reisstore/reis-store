@@ -42,7 +42,7 @@ export default async function Vendas({ searchParams }: { searchParams: { status?
                   <td className="text-[#6d7175]">{fmtDate(o.createdAt)}</td>
                   <td>{o.name}<p className="text-[11px] text-[#6d7175]">{o.city}/{o.state}</p></td>
                   <td className="font-medium">{brl(o.total)}</td>
-                  <td className="capitalize">{o.payMethod === 'cartao' ? 'Cartão' : 'Pix'}<p className="text-[11px] text-[#6d7175]">{o.gateway}</p>{o.status === 'pendente' && o.gateway === 'nubank' && <p className="text-[11px] font-medium text-[#8a5a00]">conferir Pix no app</p>}</td>
+                  <td className="capitalize">{o.payMethod === 'cartao' ? 'Cartão' : o.payMethod === 'nupay' ? 'NuPay' : 'Pix'}<p className="text-[11px] text-[#6d7175]">{o.gateway}</p>{o.status === 'pendente' && o.gateway === 'nubank' && <p className="text-[11px] font-medium text-[#8a5a00]">conferir Pix no app</p>}</td>
                   <td><StatusTag s={o.status} /></td>
                 </tr>
               ))}

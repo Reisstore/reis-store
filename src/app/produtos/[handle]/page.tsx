@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { db } from '@/lib/db';
-import { brl, num, pixPrice, parcelaTxt, PIX_DESCONTO } from '@/lib/money';
+import { brl, num } from '@/lib/money';
+import { payDiscounts } from '@/lib/discounts';
 import { toCard } from '@/lib/catalog';
 import { SITE } from '@/lib/config';
 import { getSettings, n } from '@/lib/settings';
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   if (!p) return {};
   return {
     title: p.seoTitle ? { absolute: p.seoTitle } : p.name,
-    description: p.seoDescription || `${p.name} na Reis Store. ${PIX_DESCONTO}% off no Pix ou em até 12x.`,
+    description: p.seoDescription || `${p.name} na Reis Store. ${(await payDiscounts()).pix}% off no Pix ou em até 12x.`,
     alternates: { canonical: `/produtos/${p.handle}/` },
     openGraph: { images: p.images.slice(0, 1), type: 'website' },
   };
@@ -68,8 +69,6 @@ export default async function Product({ params }: P) {
           </div>
           {compare && <p className="font-exa text-[16px] text-neutral-500 line-through">{brl(compare)}</p>}
           <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-ok"><Check size={13} /> Enviamos em até 5 dias úteis após a confirmação do pagamento</p>
-          <p className="mt-4 text-[13px] text-accent">{parcelaTxt(price)}</p>
-          <p className="text-[13px] text-neutral-700">ou <b className="font-semibold">{brl(pixPrice(price))}</b> no Pix ({PIX_DESCONTO}% off)</p>
           <PaymentDetails price={price} />
           {freeMin > 0 && <p className="mt-6 flex items-center gap-2 text-[14px]"><Truck size={20} className="text-accent" /><span><span className="text-accent">Frete grátis</span> a partir de {brl(freeMin)}</span></p>}
           <BuyBox
