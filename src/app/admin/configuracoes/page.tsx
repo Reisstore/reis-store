@@ -1,4 +1,5 @@
 import PasswordInput from '@/components/PasswordInput';
+import { PageHead } from '@/components/admin/ui';
 import { getSettings } from '@/lib/settings';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardGateway, availableGateways } from '@/lib/pay';
@@ -16,17 +17,18 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
   const ok = await availableGateways();
   const NOME: Record<string, string> = { sicoob: 'Sicoob', mercadopago: 'Mercado Pago', infinitepay: 'InfinitePay', nubank: 'Nubank (Pix direto)' };
   return (
-    <div className="max-w-3xl space-y-6">
-      {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
-      {searchParams.erro && <p className="rounded-lg bg-red-950 p-3 text-sm text-red-300">{searchParams.erro}</p>}
-      <section className="grid gap-3 rounded-xl border border-line p-4 text-sm md:grid-cols-3">
-        <p>Frete: {sf ? <b className="text-green-400">SuperFrete ativo</b> : <b className="text-red-400">SuperFrete sem token (usando tabela)</b>}</p>
-        <p>Pix: {pix ? <b className="text-green-400">{NOME[pix]}</b> : <b className="text-red-400">não configurado</b>}</p>
-        <p>Cartão: {card ? <b className="text-green-400">{NOME[card]}</b> : <b className="text-red-400">não configurado</b>}</p>
+    <div className="max-w-3xl space-y-5">
+      <PageHead title="Configurações" sub="Pagamentos, frete e acesso ao painel" />
+      {searchParams.ok && <p className="ok-box">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
+      {searchParams.erro && <p className="err-box">{searchParams.erro}</p>}
+      <section className="grid gap-3 card text-sm md:grid-cols-3">
+        <p>Frete: {sf ? <b className="text-[#1e7d3a]">SuperFrete ativo</b> : <b className="text-[#b42318]">SuperFrete sem token (usando tabela)</b>}</p>
+        <p>Pix: {pix ? <b className="text-[#1e7d3a]">{NOME[pix]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
+        <p>Cartão: {card ? <b className="text-[#1e7d3a]">{NOME[card]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
       </section>
       <form action={saveConfig} className="space-y-6">
-        <section className="space-y-3 rounded-xl border border-line p-4">
-          <h2 className="font-extrabold text-gold">Pagamentos</h2>
+        <section className="space-y-3 card">
+          <h2 className="text-[15px] font-semibold">Pagamentos</h2>
           <p className="text-xs text-mute">Conectados: Nubank {ok.nubank ? '✓' : '✗'} · InfinitePay {ok.infinitepay ? '✓' : '✗'} · Mercado Pago {ok.mercadopago ? '✓' : '✗'} · Sicoob {ok.sicoob ? '✓' : '✗'}</p>
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className="label">Pix recebe por</label>
@@ -39,8 +41,8 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
               </select></div>
             <F name="infinitepay_handle" label="InfiniteTag (InfinitePay)" value={s.infinitepay_handle} hint="Seu usuário no app InfinitePay, sem o $" />
           </div>
-          <div className="grid gap-3 rounded-lg border border-line p-3 md:grid-cols-4">
-            <p className="text-xs font-bold text-gold md:col-span-4">Nubank – Pix direto na sua chave (sem taxa). O cliente paga pelo QR e manda o comprovante; você confere no app e marca o pedido como "pago".</p>
+          <div className="grid gap-3 rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3 md:grid-cols-4">
+            <p className="text-[13px] font-medium md:col-span-4">Nubank – Pix direto na sua chave (sem taxa). O cliente paga pelo QR e manda o comprovante; você confere no app e marca o pedido como "pago".</p>
             <F name="nubank_chave" label="Chave Pix" value={s.nubank_chave} />
             <div><label className="label">Tipo da chave</label>
               <select name="nubank_tipo" defaultValue={s.nubank_tipo} className="input">
@@ -51,8 +53,8 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
           </div>
           <p className="text-[11px] text-mute">Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Manage → Keys and secrets).</p>
         </section>
-        <section className="space-y-3 rounded-xl border border-line p-4">
-          <h2 className="font-extrabold text-gold">Endereços de envio (origem)</h2>
+        <section className="space-y-3 card">
+          <h2 className="text-[15px] font-semibold">Endereços de envio (origem)</h2>
           <div className="grid gap-3 md:grid-cols-2">
             <F name="origem_cep" label="CEP do estoque próprio" value={s.origem_cep} hint="De onde você posta os pedidos" />
             <F name="origem_drop_cep" label="CEP do fornecedor (drop)" value={s.origem_drop_cep} hint="Produtos marcados como Drop cotam a partir daqui" />
@@ -60,8 +62,8 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="frete_drop_prazo_extra" label="Dias para postar (drop)" value={s.frete_drop_prazo_extra} />
           </div>
         </section>
-        <section className="space-y-3 rounded-xl border border-line p-4">
-          <h2 className="font-extrabold text-gold">Frete</h2>
+        <section className="space-y-3 card">
+          <h2 className="text-[15px] font-semibold">Frete</h2>
           <div className="grid gap-3 md:grid-cols-2">
             <F name="frete_gratis_min" label="Frete grátis a partir de (R$)" value={s.frete_gratis_min} hint="0 = sem frete grátis. Vale para a opção mais barata." />
             <F name="frete_servicos" label="Serviços SuperFrete" value={s.frete_servicos} hint="1 PAC · 2 SEDEX · 3 Jadlog · 17 Mini Envios · 33 J&T" />
@@ -79,10 +81,10 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="frete_fixo_norte" label="Norte" value={s.frete_fixo_norte} />
           </div>
         </section>
-        <button className="btn-gold w-full">Salvar configurações</button>
+        <button className="btn-pri w-full">Salvar configurações</button>
       </form>
-      <form action={changePassword} className="space-y-3 rounded-xl border border-line p-4">
-        <h2 className="font-extrabold text-gold">Trocar senha do painel</h2>
+      <form action={changePassword} className="space-y-3 card">
+        <h2 className="text-[15px] font-semibold">Trocar senha do painel</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <PasswordInput name="current" placeholder="Senha atual" required autoComplete="current-password" />
           <PasswordInput name="password" placeholder="Nova senha" required minLength={8} autoComplete="new-password" />
@@ -91,7 +93,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
         <button className="btn-ghost">Trocar senha</button>
       </form>
       {sicoobEnabled() && (
-        <form action={registerSicoobWebhook} className="rounded-xl border border-line p-4 text-sm">
+        <form action={registerSicoobWebhook} className="card text-sm">
           <p className="mb-3 text-mute">Registra no Sicoob o endereço que avisa a loja quando um Pix é pago (fazer uma vez, depois do domínio no ar).</p>
           <button className="btn-ghost">Registrar webhook Sicoob</button>
         </form>

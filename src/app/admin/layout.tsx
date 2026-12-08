@@ -1,25 +1,20 @@
-import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { logout } from './actions';
 import { isAdmin } from '@/lib/auth';
+import { db } from '@/lib/db';
+import Sidebar from '@/components/admin/Sidebar';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Painel', robots: { index: false } };
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const path = headers().get('x-pathname') ?? '';
-  if (path.startsWith('/admin/login')) return <div className="mx-auto max-w-6xl px-4 py-6">{children}</div>;
+  if (path.startsWith('/admin/login')) return <div className="adm min-h-screen bg-[#f6f6f7] px-4 py-6">{children}</div>;
   if (!(await isAdmin())) redirect('/admin/login/');
+  const pending = await db.order.count({ where: { status: { in: ['pendente', 'pago'] } } });
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
-      <div className="mb-6 flex items-center gap-4 border-b border-line pb-4 text-sm">
-        <b className="text-gold">PAINEL</b>
-        <Link href="/admin/" className="hover:text-gold">Pedidos</Link>
-        <Link href="/admin/produtos/" className="hover:text-gold">Produtos</Link>
-        <Link href="/admin/cupons/" className="hover:text-gold">Cupons</Link>
-        <Link href="/admin/configuracoes/" className="hover:text-gold">Frete e pagamento</Link>
-        <form action={logout} className="ml-auto"><button className="text-mute hover:text-cream">Sair</button></form>
-      </div>
-      {children}
+    <div className="adm min-h-screen bg-[#f6f6f7]">
+      <Sidebar pending={pending} logout={logout} />
+      <main className="lg:pl-[240px]"><div className="mx-auto max-w-[1180px] px-4 py-6 md:px-8">{children}</div></main>
     </div>
   );
 }

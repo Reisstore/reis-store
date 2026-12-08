@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
+import '@fontsource/lexend/300.css';
+import '@fontsource/lexend/400.css';
+import '@fontsource/lexend/500.css';
+import '@fontsource/lexend/600.css';
+import '@fontsource/lexend-exa/400.css';
+import '@fontsource/lexend-exa/600.css';
 import './globals.css';
+import { headers } from 'next/headers';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import CartDrawer from '@/components/CartDrawer';
+import CookieNotice from '@/components/CookieNotice';
 import { CartProvider } from '@/components/CartProvider';
-import { menu } from '@/lib/catalog';
-import { db } from '@/lib/db';
+import { buildNav, welcomeCoupon } from '@/lib/nav';
 import { SITE } from '@/lib/config';
 import { getSettings, n } from '@/lib/settings';
 import { PIX_DESCONTO } from '@/lib/money';
@@ -18,20 +25,27 @@ export const metadata: Metadata = {
   openGraph: { siteName: SITE.name, locale: 'pt_BR', type: 'website' },
   icons: { icon: '/logo.png' },
 };
-export const dynamic = 'force-dynamic'; // sem banco no build do Docker; consultas são leves
+export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [m, pages, s] = await Promise.all([menu(), db.page.findMany({ select: { slug: true, title: true }, orderBy: { id: 'asc' } }), getSettings()]);
+  const path = headers().get('x-pathname') ?? '';
+  if (path.startsWith('/admin')) {
+    return <html lang="pt-BR"><body className="min-h-screen bg-[#f6f6f7] text-black">{children}</body></html>;
+  }
+  const [nav, s, welcome] = await Promise.all([buildNav(), getSettings(), welcomeCoupon()]);
   const freeMin = n(s.frete_gratis_min);
+  const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin)];
+  const links = nav.map((x) => ({ label: x.label, href: x.href }));
   return (
     <html lang="pt-BR">
-      <body className="min-h-screen bg-ink text-cream">
+      <body className="min-h-screen bg-white text-black">
         <CartProvider>
-          <Header menu={m} freeMin={freeMin} />
+          <Header nav={nav} adbar={adbar} />
           <main>{children}</main>
-          <Footer pages={pages} />
+          <Footer links={links} welcome={welcome?.banner} />
           <CartDrawer freeMin={freeMin} pixPct={PIX_DESCONTO} />
           <WhatsAppButton />
+          <CookieNotice />
         </CartProvider>
         {process.env.GTM_ID && (
           <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${process.env.GTM_ID}');` }} />

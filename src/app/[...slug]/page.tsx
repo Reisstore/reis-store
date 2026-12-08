@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { db } from '@/lib/db';
 import { productsInCategory } from '@/lib/catalog';
 import ProductCard from '@/components/ProductCard';
-import SortSelect from '@/components/SortSelect';
+import CategoryTools from '@/components/CategoryTools';
+import Crumbs from '@/components/Crumbs';
 
-type P = { params: { slug: string[] }; searchParams: { ordem?: string } };
+type P = { params: { slug: string[] }; searchParams: { ordem?: string; tamanho?: string } };
 
 async function resolve(slug: string[]) {
   const path = slug.join('/');
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const r = await resolve(params.slug);
   if (!r) return {};
   if (r.kind === 'page') return { title: r.page.title, alternates: { canonical: `/${r.page.slug}/` } };
-  return { title: r.cat.name, description: `${r.cat.name} na Reis Store. 10% off no Pix ou em até 12x no cartão.`, alternates: { canonical: `/${r.cat.path}/` } };
+  return { title: r.cat.name, description: r.cat.description ?? `${r.cat.name} na Reis Store. 10% off no Pix ou em até 12x no cartão.`, alternates: { canonical: `/${r.cat.path}/` } };
 }
 
 export default async function Page({ params, searchParams }: P) {
@@ -31,30 +33,28 @@ export default async function Page({ params, searchParams }: P) {
   if (!r) notFound();
   if (r.kind === 'page') {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="mb-6 text-3xl font-extrabold uppercase tracking-wide">{r.page.title}</h1>
-        <div className="prose-rs" dangerouslySetInnerHTML={{ __html: r.page.html }} />
+      <div className="container-rs py-8 md:py-10">
+        <Crumbs items={[{ name: 'Início', href: '/' }, { name: r.page.title }]} />
+        <h1 className="mb-6 mt-3 text-[26px] font-semibold tracking-[.04em] md:text-[34px]">{r.page.title}</h1>
+        <div className="prose-rs max-w-[900px] text-[14px]" dangerouslySetInnerHTML={{ __html: r.page.html }} />
       </div>
     );
   }
   const { cat } = r;
-  const items = await productsInCategory(cat.path, searchParams.ordem);
+  const all = await productsInCategory(cat.path, searchParams.ordem);
+  const sizes = Array.from(new Set(all.flatMap((p) => p.sizes)));
+  const items = searchParams.tamanho ? all.filter((p) => p.sizes.includes(searchParams.tamanho!)) : all;
   const crumbs = [cat.parent?.parent, cat.parent, cat].filter(Boolean) as { name: string; path: string }[];
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <nav className="mb-4 text-xs text-mute"><Link href="/">Início</Link>{crumbs.map((c) => <span key={c.path}> / <Link href={`/${c.path}/`} className="hover:text-gold">{c.name}</Link></span>)}</nav>
-      <h1 className="text-3xl font-extrabold uppercase tracking-wide">{cat.name}</h1>
-      {cat.children.length > 0 && (
-        <div className="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4">
-          {cat.children.map((c) => <Link key={c.id} href={`/${c.path}/`} className="shrink-0 rounded-full border border-line px-4 py-2 text-xs font-bold uppercase tracking-wider hover:border-gold hover:text-gold">{c.name}</Link>)}
-        </div>
-      )}
-      <div className="mb-6 mt-6 flex items-center justify-between border-y border-line py-3 text-xs text-mute">
-        <span>{items.length} produtos</span>
-        <SortSelect value={searchParams.ordem ?? 'relevancia'} />
+    <div className="container-rs py-6 md:py-8">
+      <Crumbs items={[{ name: 'Início', href: '/' }, ...crumbs.map((c, i) => ({ name: c.name, href: i < crumbs.length - 1 ? `/${c.path}/` : undefined }))]} />
+      <h1 className="mt-3 text-[26px] font-semibold tracking-[.06em] md:text-[34px]">{cat.name}</h1>
+      {cat.description && <p className="mt-2 max-w-[1000px] text-[13px] md:text-[14px]">{cat.description}</p>}
+      <div className="relative mb-5 mt-7">
+        <Suspense><CategoryTools sizes={sizes} subs={cat.children.map((c) => ({ name: c.name, path: c.path }))} /></Suspense>
       </div>
-      {items.length === 0 ? <p className="py-20 text-center text-mute">Nenhum produto disponível nesta categoria no momento.</p> : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
+      {items.length === 0 ? <p className="py-20 text-center text-neutral-500">Nenhum produto disponível nesta categoria no momento.</p> : (
+        <div className="grid grid-cols-2 gap-x-[10px] gap-y-4 md:grid-cols-4 md:gap-x-[14px] lg:grid-cols-5">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
       )}
     </div>
   );

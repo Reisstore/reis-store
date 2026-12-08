@@ -1,28 +1,58 @@
 import Link from 'next/link';
 import { SITE } from '@/lib/config';
-export default function Footer({ pages }: { pages: { slug: string; title: string }[] }) {
+import { Insta, Face } from './icons';
+
+type L = { label: string; href: string };
+const Pay = ({ t, c = '#000' }: { t: string; c?: string }) => (
+  <span className="inline-grid h-[24px] min-w-[38px] place-items-center rounded-[3px] border border-neutral-300 bg-white px-1.5 text-[9px] font-bold uppercase" style={{ color: c }}>{t}</span>
+);
+
+export default function Footer({ links, welcome }: { links: L[]; welcome?: string | null }) {
+  const phone = SITE.whatsapp;
   return (
-    <footer className="mt-20 border-t border-line bg-panel">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-4">
+    <footer className="bg-white text-black">
+      {welcome && (
+        <div className="container-rs pb-10 pt-12 text-center">
+          <p className="mx-auto max-w-[560px] font-exa text-[17px] font-semibold uppercase leading-snug tracking-[.06em] md:text-[20px]">{welcome}</p>
+        </div>
+      )}
+      <div className="container-rs grid grid-cols-1 gap-8 pb-10 pt-6 sm:grid-cols-2 md:grid-cols-4">
         <div>
-          <img src="/logo.png" alt="Reis Store" className="mb-4 h-12" />
-          <p className="text-sm text-mute">Casual de luxo para o seu dia a dia. Tênis e polos com envio para todo o Brasil.</p>
+          <h4 className="mb-4 font-sans text-[16px]">Departamentos</h4>
+          {links.map((l) => <Link key={l.href} href={l.href} className="block py-[7px] text-[13px] hover:opacity-60">{l.label}</Link>)}
+        </div>
+        <div className="hidden sm:block">
+          <h4 className="mb-4 font-sans text-[16px]">Navegação</h4>
+          {links.map((l) => <Link key={l.href} href={l.href} className="block py-[7px] text-[13px] hover:opacity-60">{l.label}</Link>)}
         </div>
         <div>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-gold">Institucional</h3>
-          {pages.map((p) => <Link key={p.slug} href={`/${p.slug}/`} className="block py-1 text-sm text-mute hover:text-cream">{p.title}</Link>)}
+          <h4 className="mb-4 font-sans text-[16px]">Entre em contato</h4>
+          <a href={`https://wa.me/${phone}`} className="block py-[7px] text-[13px] hover:opacity-60">{phone}</a>
+          <a href={`tel:+${phone}`} className="block py-[7px] text-[13px] hover:opacity-60">{SITE.phone}</a>
+          <a href={`mailto:${SITE.email}`} className="block py-[7px] text-[13px] hover:opacity-60">{SITE.email}</a>
         </div>
-        <div>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-gold">Atendimento</h3>
-          <a href={`https://wa.me/${SITE.whatsapp}`} className="block py-1 text-sm text-mute hover:text-cream">WhatsApp: (35) 99759-6844</a>
-          <a href={SITE.instagram} className="block py-1 text-sm text-mute hover:text-cream">Instagram</a>
-        </div>
-        <div>
-          <h3 className="mb-3 text-xs font-extrabold uppercase tracking-widest text-gold">Pagamento</h3>
-          <p className="text-sm text-mute">Pix com 10% de desconto<br />Cartão em até 12x<br />Pagamento 100% seguro</p>
+        <div className="flex gap-4">
+          <a href={SITE.instagram} target="_blank" rel="noopener" aria-label="Instagram" className="hover:opacity-60"><Insta /></a>
+          <a href={SITE.facebook} target="_blank" rel="noopener" aria-label="Facebook" className="hover:opacity-60"><Face /></a>
         </div>
       </div>
-      <p className="border-t border-line py-5 text-center text-xs text-mute">© {new Date().getFullYear()} Reis Store. Todos os direitos reservados.</p>
+      <div className="border-t border-line">
+        <div className="container-rs grid gap-5 py-6 md:grid-cols-2">
+          <div className="flex flex-wrap items-center gap-2 text-[14px]">
+            <span className="mr-2">Meios de pagamento</span>
+            <Pay t="Pix" c="#32bcad" /><Pay t="Visa" c="#1a1f71" /><Pay t="Master" c="#eb001b" /><Pay t="Elo" /><Pay t="Amex" c="#2e77bc" /><Pay t="Hiper" c="#b3131b" />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[14px]">
+            <span className="mr-2">Meios de envio</span>
+            <Pay t="Correios" c="#00416b" /><Pay t="Jadlog" c="#d71920" />
+          </div>
+        </div>
+      </div>
+      <div className="bg-[#e6e6e6]">
+        <div className="container-rs flex flex-col gap-2 py-4 text-[11px] md:flex-row md:items-center md:justify-between">
+          <span>Copyright {SITE.legal} - {new Date().getFullYear()}. Todos os direitos reservados.</span>
+        </div>
+      </div>
     </footer>
   );
 }

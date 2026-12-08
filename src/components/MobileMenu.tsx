@@ -1,32 +1,38 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-type Cat = { id: number; name: string; path: string; children: { id: number; name: string; path: string }[] };
-export default function MobileMenu({ menu }: { menu: Cat[] }) {
+import type { NavEntry } from './NavBar';
+import { Close, MenuIcon, Plus, Minus } from './icons';
+export default function MobileMenu({ items }: { items: NavEntry[] }) {
   const [open, setOpen] = useState(false);
-  const [exp, setExp] = useState<number | null>(null);
+  const [exp, setExp] = useState<string | null>(null);
   return (
     <>
-      <button className="p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Menu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+      <button className="-ml-1 p-1.5 md:hidden" onClick={() => setOpen(true)} aria-label="Menu"><MenuIcon size={26} /></button>
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <nav className="absolute left-0 top-0 h-full w-80 max-w-[85%] overflow-y-auto bg-ink p-5">
-            <div className="mb-4 flex items-center justify-between">
-              <img src="/logo.png" alt="Reis Store" className="h-9" />
-              <button onClick={() => setOpen(false)} className="text-2xl text-mute">×</button>
+          <nav className="absolute left-0 top-0 h-full w-[85%] max-w-sm overflow-y-auto bg-white text-black">
+            <div className="flex items-center justify-between border-b border-line px-5 py-4">
+              <span className="font-exa text-sm font-semibold">Menu</span>
+              <button onClick={() => setOpen(false)} aria-label="Fechar"><Close /></button>
             </div>
-            {menu.map((c) => (
-              <div key={c.id} className="border-b border-line">
+            {items.map((c) => (
+              <div key={c.href + c.label} className="border-b border-line px-5">
                 <div className="flex items-center justify-between">
-                  <Link href={`/${c.path}/`} onClick={() => setOpen(false)} className="flex-1 py-3 text-sm font-bold uppercase tracking-wider">{c.name}</Link>
-                  {c.children.length > 0 && <button className="px-3 py-3 text-gold" onClick={() => setExp(exp === c.id ? null : c.id)}>{exp === c.id ? '−' : '+'}</button>}
+                  <Link href={c.href} onClick={() => setOpen(false)} className="flex-1 py-3.5 text-sm">{c.label}</Link>
+                  {c.children.length > 0 && <button className="p-2" onClick={() => setExp(exp === c.href ? null : c.href)} aria-label="Abrir submenu">{exp === c.href ? <Minus /> : <Plus />}</button>}
                 </div>
-                {exp === c.id && c.children.map((s) => (
-                  <Link key={s.id} href={`/${s.path}/`} onClick={() => setOpen(false)} className="block py-2 pl-4 text-sm text-mute">{s.name}</Link>
-                ))}
+                {exp === c.href && (
+                  <div className="pb-3">
+                    {c.children.map((s) => (
+                      <div key={s.href}>
+                        <Link href={s.href} onClick={() => setOpen(false)} className="block py-2 pl-3 text-sm text-neutral-700">{s.label}</Link>
+                        {s.children.map((g) => <Link key={g.href} href={g.href} onClick={() => setOpen(false)} className="block py-1.5 pl-6 text-[13px] text-neutral-500">{g.label}</Link>)}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </nav>

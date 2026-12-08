@@ -1,20 +1,25 @@
 import type { Config } from 'tailwindcss';
+// Tema claro igual ao Recife (Nuvemshop). Os nomes antigos (ink/cream/gold...) foram mantidos
+// para não quebrar telas existentes: ink = fundo, cream = texto, gold = cor primária (preto).
 export default {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        ink: '#0b0908',
-        card: '#18161400',
-        panel: '#181614',
-        cream: '#f4eee3',
-        gold: '#d6b276',
-        mute: '#b0a698',
-        line: '#2a2622',
+        ink: '#ffffff',
+        panel: '#f4f4f4',
+        cream: '#000000',
+        gold: '#000000',
+        mute: '#6b6b6b',
+        line: '#e3e3e3',
+        accent: '#f0b400', // amarelo das parcelas/descontos (#ffc107 no tema)
+        badge: '#c0392b',
+        ok: '#1e8e3e',
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
-        serif: ['var(--font-serif)', 'Georgia', 'serif'],
+        sans: ['Lexend', 'system-ui', 'sans-serif'],
+        exa: ['"Lexend Exa"', 'Lexend', 'sans-serif'],
+        serif: ['"Lexend Exa"', 'sans-serif'],
       },
     },
   },

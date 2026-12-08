@@ -11,10 +11,10 @@ export default async function Busca({ searchParams }: { searchParams: { q?: stri
     : [];
   const items = rows.map(toCard).filter((c) => c.sizes.length);
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    <div className="container-rs py-8">
       <form className="mb-8 flex gap-2"><input name="q" defaultValue={q} placeholder="O que você procura?" className="input" autoFocus /><button className="btn-gold">Buscar</button></form>
       {q && <p className="mb-6 text-sm text-mute">{items.length} resultado(s) para “{q}”</p>}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
+      <div className="grid grid-cols-2 gap-x-[10px] gap-y-4 md:grid-cols-4 md:gap-x-[14px] lg:grid-cols-5">{items.map((p) => <ProductCard key={p.handle} p={p} />)}</div>
     </div>
   );
 }

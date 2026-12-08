@@ -2,13 +2,14 @@ import { Prisma } from '@prisma/client';
 import { db } from './db';
 import { num } from './money';
 
-export type Card = { handle: string; name: string; image: string | null; price: number; promo: number | null; sizes: string[] };
+export type Card = { handle: string; name: string; image: string | null; image2: string | null; price: number; promo: number | null; sizes: string[] };
 
 export function toCard(p: any): Card {
   return {
     handle: p.handle,
     name: p.name,
     image: p.images?.[0] ?? null,
+    image2: p.images?.[1] ?? null,
     price: num(p.price),
     promo: p.promoPrice ? num(p.promoPrice) : null,
     sizes: (p.variants ?? []).filter((v: any) => v.stock === null || v.stock > 0).map((v: any) => v.size),
@@ -27,7 +28,7 @@ export async function menu() {
   });
 }
 
-export async function productsInCategory(path: string, sort = 'relevancia') {
+export async function productsInCategory(path: string, sort = 'relevancia', size?: string) {
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     sort === 'menor' ? { price: 'asc' } : sort === 'maior' ? { price: 'desc' } : sort === 'novos' ? { createdAt: 'desc' } : { featured: 'desc' };
   const rows = await db.product.findMany({
@@ -35,7 +36,8 @@ export async function productsInCategory(path: string, sort = 'relevancia') {
     select: cardSelect,
     orderBy: [orderBy, { id: 'asc' }],
   });
-  return rows.map(toCard).filter((c) => c.sizes.length > 0);
+  const cards = rows.map(toCard).filter((c) => c.sizes.length > 0);
+  return size ? cards.filter((c) => c.sizes.includes(size)) : cards;
 }
 
 export async function latest(path: string, take = 8) {
@@ -46,4 +48,12 @@ export async function latest(path: string, take = 8) {
     take: take * 2,
   });
   return rows.map(toCard).filter((c) => c.sizes.length > 0).slice(0, take);
+}
+
+// Produtos por handle, na ordem pedida (seções da home).
+export async function byHandles(handles: string[]) {
+  if (!handles.length) return [];
+  const rows = await db.product.findMany({ where: { published: true, handle: { in: handles } }, select: cardSelect });
+  const map = new Map(rows.map((r) => [r.handle, toCard(r)]));
+  return handles.map((h) => map.get(h)).filter((c): c is Card => !!c && c.sizes.length > 0);
 }

@@ -100,7 +100,7 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
             {field('city', 'Cidade', { required: true, className: 'md:col-span-3' })}
             <div><label className="label">UF</label><select required className="input" value={f.state} onChange={set('state')}><option value="" />{UF.map((u) => <option key={u}>{u}</option>)}</select></div>
           </div>
-          {shipErr && <p className="mt-4 text-sm text-red-400">{shipErr}</p>}
+          {shipErr && <p className="mt-4 text-sm text-red-600">{shipErr}</p>}
           {opts.length > 0 && (
             <div className="mt-4 space-y-2">
               <p className="label">Forma de envio</p>
@@ -140,7 +140,7 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
           <input value={couponIn} onChange={(e) => setCouponIn(e.target.value.toUpperCase())} placeholder="Cupom de desconto" className="input min-w-0 py-2" />
           <button type="button" onClick={applyCoupon} className="btn-ghost shrink-0 px-4 py-2">Aplicar</button>
         </div>
-        {couponErr && <p className="mt-1 text-xs text-red-400">{couponErr}</p>}
+        {couponErr && <p className="mt-1 text-xs text-red-600">{couponErr}</p>}
         <div className="mt-4 space-y-1 text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
           {coupon && <div className="flex justify-between text-gold"><span>Cupom {coupon.code} <button type="button" className="text-xs text-mute underline" onClick={() => { setCoupon(null); setCouponIn(''); }}>remover</button></span><span>-{brl(coupon.discount)}</span></div>}
@@ -149,7 +149,7 @@ export default function CheckoutForm({ pixPct }: { pixPct: number }) {
           <div className="flex justify-between border-t border-line pt-3 text-lg font-extrabold"><span>Total</span><span>{brl(total)}</span></div>
           {method === 'cartao' && <p className="text-right text-xs text-mute">ou 12x de {brl(total / 12)}</p>}
         </div>
-        {err && <p className="mt-4 rounded-lg bg-red-950 p-3 text-sm text-red-300">{err}</p>}
+        {err && <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{err}</p>}
         <button disabled={busy || !ship} className="btn-gold mt-5 w-full py-4 disabled:opacity-50">{busy ? 'Aguarde...' : method === 'pix' ? 'Pagar com Pix' : 'Pagar com cartão'}</button>
       </aside>
     </form>

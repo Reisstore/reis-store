@@ -12,6 +12,7 @@ model Category {
   id        Int        @id @default(autoincrement())
   name      String
   path      String     @unique // ex: "calcados/nike/dunk-low"
+  description String?
   parentId  Int?
   parent    Category?  @relation("tree", fields: [parentId], references: [id])
   children  Category[] @relation("tree")

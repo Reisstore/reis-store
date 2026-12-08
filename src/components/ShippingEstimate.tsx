@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
 import { brl } from '@/lib/money';
+import { Truck, Plus, Minus } from './icons';
 type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean };
 export default function ShippingEstimate({ variantId }: { variantId: number | null }) {
+  const [open, setOpen] = useState(false);
   const [cep, setCep] = useState('');
   const [opts, setOpts] = useState<Opt[] | null>(null);
   const [err, setErr] = useState('');
@@ -15,15 +17,23 @@ export default function ShippingEstimate({ variantId }: { variantId: number | nu
     if (!r.ok) { setErr(d.error); setOpts(null); } else setOpts(d.options);
   };
   return (
-    <div className="mt-6 rounded-xl border border-line p-4">
-      <form onSubmit={calc} className="flex gap-2">
-        <input value={cep} onChange={(e) => setCep(e.target.value.replace(/\D/g, '').slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'))} placeholder="Calcule o frete: seu CEP" inputMode="numeric" className="input py-2" />
-        <button className="btn-ghost shrink-0 px-4 py-2" disabled={busy}>{busy ? '...' : 'Calcular'}</button>
-      </form>
-      {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
-      {opts && <ul className="mt-3 space-y-1 text-sm">{opts.map((o) => (
-        <li key={o.id} className="flex justify-between"><span>{o.company} {o.name !== o.company ? o.name : ''} <span className="text-xs text-mute">· até {o.days} dias úteis</span></span><b className={o.free ? 'text-gold' : ''}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
-      ))}</ul>}
+    <div className="mt-6 border-b border-line">
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between py-3 text-[15px]">
+        <span className="flex items-center gap-3"><Truck /> Meios de envio</span>{open ? <Minus /> : <Plus />}
+      </button>
+      {open && (
+        <div className="pb-5">
+          <form onSubmit={calc} className="flex">
+            <input value={cep} onChange={(e) => setCep(e.target.value.replace(/\D/g, '').slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2'))} placeholder="Seu CEP" inputMode="numeric" className="input h-[42px] py-0" aria-label="CEP" />
+            <button className="h-[42px] shrink-0 border border-l-0 border-black px-5 text-[13px] hover:bg-black hover:text-white" disabled={busy}>{busy ? '...' : 'Calcular'}</button>
+          </form>
+          <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener" className="mt-2 inline-block text-[12px] underline">Não sei meu CEP</a>
+          {err && <p className="mt-2 text-[12px] text-red-600">{err}</p>}
+          {opts && <ul className="mt-3 divide-y divide-line border-y border-line text-[13px]">{opts.map((o) => (
+            <li key={o.id} className="flex justify-between py-2.5"><span>{o.company} {o.name !== o.company ? o.name : ''}<span className="block text-[12px] text-neutral-500">Chega em até {o.days} dias úteis</span></span><b className={`font-semibold ${o.free ? 'text-ok' : ''}`}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
+          ))}</ul>}
+        </div>
+      )}
     </div>
   );
 }
