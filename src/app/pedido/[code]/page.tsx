@@ -4,7 +4,7 @@ import { brl } from '@/lib/money';
 import { SITE } from '@/lib/config';
 import ClearCart from '@/components/ClearCart';
 import PixBox from '@/components/PixBox';
-import { refreshPix } from '@/lib/pay';
+import { refreshPix, refreshInfinitePay } from '@/lib/pay';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Seu pedido', robots: { index: false } };
 
@@ -16,10 +16,14 @@ const STATUS: Record<string, [string, string]> = {
   cancelado: ['Pagamento não concluído', 'Se quiser, fale com a gente no WhatsApp para finalizar.'],
 };
 
-export default async function Pedido({ params }: { params: { code: string } }) {
+export default async function Pedido({ params, searchParams }: { params: { code: string }; searchParams: { transaction_nsu?: string; slug?: string } }) {
   let o = await db.order.findUnique({ where: { code: params.code }, include: { items: true } });
   if (!o) notFound();
-  if (o.status === 'pendente' && o.pixTxid) {
+  if (o.status === 'pendente' && o.gateway === 'infinitepay') {
+    // retorno do checkout da InfinitePay traz transaction_nsu e slug na URL
+    await refreshInfinitePay(o.id, { transaction_nsu: searchParams.transaction_nsu ?? null, slug: searchParams.slug ?? null }).catch(() => null);
+    o = (await db.order.findUnique({ where: { id: o.id }, include: { items: true } }))!;
+  } else if (o.status === 'pendente' && o.pixTxid) {
     await refreshPix(o.id).catch(() => null);
     o = (await db.order.findUnique({ where: { id: o.id }, include: { items: true } }))!;
   }

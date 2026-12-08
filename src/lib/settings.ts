@@ -8,6 +8,9 @@ export const DEFAULTS = {
   frete_gratis_min: process.env.FRETE_GRATIS_MIN ?? '399.99',
   frete_prazo_extra: process.env.FRETE_PRAZO_EXTRA ?? '2', // dias de manuseio somados ao prazo da transportadora
   frete_drop_prazo_extra: process.env.FRETE_DROP_PRAZO_EXTRA ?? '4',
+  gateway_pix: process.env.PIX_GATEWAY ?? 'auto', // auto | sicoob | mercadopago | infinitepay
+  gateway_cartao: 'auto', // auto | mercadopago | infinitepay
+  infinitepay_handle: process.env.INFINITEPAY_HANDLE ?? '', // InfiniteTag, sem o $
   peso_calcado: '1.0', dims_calcado: '13x22x33', // kg | AxLxC em cm (caixa de tênis)
   peso_roupa: '0.3', dims_roupa: '4x25x30',
   frete_fixo_sudeste: process.env.FRETE_SUDESTE ?? '17.90', // usado se o SuperFrete falhar

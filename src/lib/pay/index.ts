@@ -1,34 +1,87 @@
 import QRCode from 'qrcode';
 import { db } from '../db';
+import { getSettings } from '../settings';
 import { mpEnabled, mpPix, mpPixStatus, mpCardCheckout } from './mercadopago';
 import { sicoobEnabled, sicoobPix, sicoobPixStatus } from './sicoob';
+import { ipCreateLink, ipPaymentCheck } from './infinitepay';
 import type { Payer, PixCharge } from './types';
 
-/** Quem gera o Pix: PIX_GATEWAY=sicoob|mercadopago (padrão: sicoob se configurado, senão Mercado Pago). */
-export function pixGateway(): 'sicoob' | 'mercadopago' | null {
-  const want = process.env.PIX_GATEWAY;
-  if (want === 'sicoob' && sicoobEnabled()) return 'sicoob';
-  if (want === 'mercadopago' && mpEnabled()) return 'mercadopago';
-  if (sicoobEnabled()) return 'sicoob';
-  if (mpEnabled()) return 'mercadopago';
-  return null;
-}
-export const cardEnabled = () => mpEnabled();
+export type PixGw = 'sicoob' | 'mercadopago' | 'infinitepay';
+export type CardGw = 'mercadopago' | 'infinitepay';
 
-export async function createPix(code: string, amount: number, payer: Payer, siteUrl: string): Promise<PixCharge> {
-  const g = pixGateway();
-  if (!g) throw new Error('Nenhum gateway Pix configurado');
-  const c = g === 'sicoob' ? await sicoobPix(code, amount, payer) : await mpPix(code, amount, payer, siteUrl);
+const ipHandle = async () => ((await getSettings()).infinitepay_handle || process.env.INFINITEPAY_HANDLE || '').trim().replace(/^\$/, '');
+
+/** Quais gateways estão prontos para uso (tem credencial/handle configurado). */
+export async function availableGateways() {
+  const h = await ipHandle();
+  return { sicoob: sicoobEnabled(), mercadopago: mpEnabled(), infinitepay: !!h };
+}
+
+/** Gateway do Pix escolhido no painel (Frete e pagamento). "auto" = Sicoob > Mercado Pago > InfinitePay. */
+export async function pixGateway(): Promise<PixGw | null> {
+  const s = await getSettings();
+  const ok = await availableGateways();
+  const want = (s.gateway_pix || process.env.PIX_GATEWAY || 'auto') as PixGw | 'auto';
+  if (want !== 'auto' && ok[want]) return want;
+  return ok.sicoob ? 'sicoob' : ok.mercadopago ? 'mercadopago' : ok.infinitepay ? 'infinitepay' : null;
+}
+/** Gateway do cartão. "auto" = Mercado Pago > InfinitePay. */
+export async function cardGateway(): Promise<CardGw | null> {
+  const s = await getSettings();
+  const ok = await availableGateways();
+  const want = (s.gateway_cartao || 'auto') as CardGw | 'auto';
+  if (want !== 'auto' && ok[want]) return want;
+  return ok.mercadopago ? 'mercadopago' : ok.infinitepay ? 'infinitepay' : null;
+}
+
+/** Pix com QR na própria loja (Sicoob ou Mercado Pago). */
+export async function createPix(gw: 'sicoob' | 'mercadopago', code: string, amount: number, payer: Payer, siteUrl: string): Promise<PixCharge> {
+  const c = gw === 'sicoob' ? await sicoobPix(code, amount, payer) : await mpPix(code, amount, payer, siteUrl);
   if (!c.qr && c.code) c.qr = await QRCode.toDataURL(c.code, { margin: 1, width: 320 });
   return c;
 }
 
-export { mpCardCheckout };
+/** Checkout externo (cartão no MP/InfinitePay ou Pix na InfinitePay): devolve a URL para redirecionar o cliente. */
+export async function createRedirectCheckout(gw: CardGw, code: string, amount: number, itemsCount: number, payer: Payer, siteUrl: string) {
+  if (gw === 'infinitepay') {
+    const link = await ipCreateLink({
+      handle: await ipHandle(), code, amount, siteUrl,
+      description: `Pedido ${code} - Reis Store (${itemsCount} ${itemsCount > 1 ? 'itens' : 'item'})`,
+      customer: { name: payer.name, email: payer.email, phone: payer.phone },
+    });
+    return { url: link.url, ref: link.slug };
+  }
+  const pref = await mpCardCheckout(code, amount, itemsCount, payer, siteUrl, Number(process.env.MAX_PARCELAS ?? 12));
+  return { url: pref.init_point, ref: pref.id };
+}
 
-/** Confere no banco se o Pix foi pago (usado pela página do pedido e pelos webhooks). */
+/** Confere na InfinitePay se o pedido foi pago (webhook, retorno do checkout e página do pedido). */
+export async function refreshInfinitePay(orderId: number, hint?: { transaction_nsu?: string | null; slug?: string | null }) {
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o || o.status !== 'pendente' || o.gateway !== 'infinitepay') return o?.status;
+  const handle = await ipHandle();
+  if (!handle) return o.status;
+  const r = await ipPaymentCheck(handle, { order_nsu: o.code, transaction_nsu: hint?.transaction_nsu ?? o.mpPaymentId, slug: hint?.slug ?? o.mpPreference });
+  if (!r.paid) return o.status;
+  const paid = Number(r.paid_amount ?? r.amount) / 100;
+  const notes: string[] = [];
+  if (paid + 0.01 < Number(o.total)) {
+    await db.order.update({ where: { id: o.id }, data: { notes: `ATENÇÃO: InfinitePay pago R$ ${paid.toFixed(2)} menor que o total`, mpPaymentId: hint?.transaction_nsu ?? o.mpPaymentId } });
+    return o.status;
+  }
+  if (o.payMethod === 'pix' && r.capture_method && r.capture_method !== 'pix') notes.push(`Cliente escolheu Pix (com desconto) mas pagou no ${r.capture_method}${r.installments ? ` em ${r.installments}x` : ''}`);
+  if (hint?.transaction_nsu) await db.order.update({ where: { id: o.id }, data: { mpPaymentId: hint.transaction_nsu } });
+  await markPaid(o.id);
+  if (notes.length) await db.order.update({ where: { id: o.id }, data: { notes: notes.join(' | ') } });
+  return 'pago';
+}
+
+/** Confere se o Pix com QR (Sicoob/MP) foi pago. */
 export async function refreshPix(orderId: number) {
-  const o = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
-  if (!o || o.status !== 'pendente' || !o.pixTxid) return o?.status;
+  const o = await db.order.findUnique({ where: { id: orderId } });
+  if (!o || o.status !== 'pendente') return o?.status;
+  if (o.gateway === 'infinitepay') return refreshInfinitePay(o.id);
+  if (!o.pixTxid) return o.status;
   const st = o.gateway === 'sicoob' ? await sicoobPixStatus(o.pixTxid, Number(o.total)) : await mpPixStatus(o.pixTxid);
   if (st === 'pago') await markPaid(o.id);
   else if (st === 'cancelado') await db.order.update({ where: { id: o.id }, data: { status: 'cancelado' } });

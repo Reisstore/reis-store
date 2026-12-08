@@ -1,7 +1,7 @@
 import PasswordInput from '@/components/PasswordInput';
 import { getSettings } from '@/lib/settings';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
-import { pixGateway, cardEnabled } from '@/lib/pay';
+import { pixGateway, cardGateway, availableGateways } from '@/lib/pay';
 import { sicoobEnabled } from '@/lib/pay/sicoob';
 
 const F = ({ name, label, value, hint }: { name: string; label: string; value: string; hint?: string }) => (
@@ -11,17 +11,36 @@ const F = ({ name, label, value, hint }: { name: string; label: string; value: s
 export default async function Config({ searchParams }: { searchParams: { ok?: string; erro?: string } }) {
   const s = await getSettings();
   const sf = !!process.env.SUPERFRETE_TOKEN;
-  const pix = pixGateway();
+  const pix = await pixGateway();
+  const card = await cardGateway();
+  const ok = await availableGateways();
+  const NOME: Record<string, string> = { sicoob: 'Sicoob', mercadopago: 'Mercado Pago', infinitepay: 'InfinitePay' };
   return (
     <div className="max-w-3xl space-y-6">
       {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
       {searchParams.erro && <p className="rounded-lg bg-red-950 p-3 text-sm text-red-300">{searchParams.erro}</p>}
       <section className="grid gap-3 rounded-xl border border-line p-4 text-sm md:grid-cols-3">
         <p>Frete: {sf ? <b className="text-green-400">SuperFrete ativo</b> : <b className="text-red-400">SuperFrete sem token (usando tabela)</b>}</p>
-        <p>Pix: {pix ? <b className="text-green-400">{pix === 'sicoob' ? 'Sicoob' : 'Mercado Pago'}</b> : <b className="text-red-400">não configurado</b>}</p>
-        <p>Cartão: {cardEnabled() ? <b className="text-green-400">Mercado Pago</b> : <b className="text-red-400">não configurado</b>}</p>
+        <p>Pix: {pix ? <b className="text-green-400">{NOME[pix]}</b> : <b className="text-red-400">não configurado</b>}</p>
+        <p>Cartão: {card ? <b className="text-green-400">{NOME[card]}</b> : <b className="text-red-400">não configurado</b>}</p>
       </section>
       <form action={saveConfig} className="space-y-6">
+        <section className="space-y-3 rounded-xl border border-line p-4">
+          <h2 className="font-extrabold text-gold">Pagamentos</h2>
+          <p className="text-xs text-mute">Conectados: Mercado Pago {ok.mercadopago ? '✓' : '✗'} · InfinitePay {ok.infinitepay ? '✓' : '✗'} · Sicoob {ok.sicoob ? '✓' : '✗'}</p>
+          <div className="grid gap-3 md:grid-cols-3">
+            <div><label className="label">Pix recebe por</label>
+              <select name="gateway_pix" defaultValue={s.gateway_pix} className="input">
+                <option value="auto">Automático</option><option value="mercadopago">Mercado Pago (QR no site)</option><option value="sicoob">Sicoob (QR no site)</option><option value="infinitepay">InfinitePay (checkout deles)</option>
+              </select></div>
+            <div><label className="label">Cartão recebe por</label>
+              <select name="gateway_cartao" defaultValue={s.gateway_cartao} className="input">
+                <option value="auto">Automático</option><option value="mercadopago">Mercado Pago</option><option value="infinitepay">InfinitePay</option>
+              </select></div>
+            <F name="infinitepay_handle" label="InfiniteTag (InfinitePay)" value={s.infinitepay_handle} hint="Seu usuário no app InfinitePay, sem o $" />
+          </div>
+          <p className="text-[11px] text-mute">Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Manage → Keys and secrets).</p>
+        </section>
         <section className="space-y-3 rounded-xl border border-line p-4">
           <h2 className="font-extrabold text-gold">Endereços de envio (origem)</h2>
           <div className="grid gap-3 md:grid-cols-2">
