@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     });
     orderId = order.id;
     const payer = { name: d.name, email: d.email, cpf: d.cpf, phone: d.phone };
-    if (gw === 'sicoob' || (d.method === 'pix' && gw === 'mercadopago')) {
+    if (gw === 'sicoob' || gw === 'nubank' || (d.method === 'pix' && gw === 'mercadopago')) {
       const pix = await createPix(gw, code, c.total, payer, SITE.url);
       await db.order.update({ where: { id: order.id }, data: { gateway: pix.gateway, pixTxid: pix.txid, pixCode: pix.code, pixQr: pix.qr, pixExpiresAt: pix.expiresAt } });
       return NextResponse.json({ code, url: `/pedido/${code}/` });

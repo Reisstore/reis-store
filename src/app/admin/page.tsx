@@ -29,7 +29,7 @@ export default async function Orders({ searchParams }: { searchParams: { status?
               <td className="py-3"><Link href={`/admin/pedidos/${o.id}/`} className="font-bold text-gold">{o.code}</Link></td>
               <td>{o.name}<br /><span className="text-xs text-mute">{o.city}/{o.state}</span></td>
               <td className="text-xs">{o.items.map((i) => `${i.qty}x ${i.name.slice(0, 30)} (${i.size})`).join(', ')}</td>
-              <td>{brl(o.total)}<br /><span className="text-xs text-mute">{o.payMethod}</span></td>
+              <td>{brl(o.total)}<br /><span className="text-xs text-mute">{o.payMethod}{o.gateway ? ` · ${o.gateway}` : ''}</span>{o.status === 'pendente' && o.gateway === 'nubank' && <span className="block text-[10px] font-bold text-gold">conferir Pix no app</span>}</td>
               <td className={COR[o.status]}>{o.status}</td>
               <td className="text-xs text-mute">{o.createdAt.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td>
             </tr>

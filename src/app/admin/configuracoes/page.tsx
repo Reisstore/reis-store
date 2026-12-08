@@ -14,7 +14,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
   const pix = await pixGateway();
   const card = await cardGateway();
   const ok = await availableGateways();
-  const NOME: Record<string, string> = { sicoob: 'Sicoob', mercadopago: 'Mercado Pago', infinitepay: 'InfinitePay' };
+  const NOME: Record<string, string> = { sicoob: 'Sicoob', mercadopago: 'Mercado Pago', infinitepay: 'InfinitePay', nubank: 'Nubank (Pix direto)' };
   return (
     <div className="max-w-3xl space-y-6">
       {searchParams.ok && <p className="rounded-lg bg-green-950 p-3 text-sm text-green-300">{searchParams.ok === 'webhook' ? 'Webhook do Sicoob registrado ✓' : searchParams.ok === 'senha' ? 'Senha do painel trocada ✓' : 'Salvo ✓'}</p>}
@@ -27,17 +27,27 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
       <form action={saveConfig} className="space-y-6">
         <section className="space-y-3 rounded-xl border border-line p-4">
           <h2 className="font-extrabold text-gold">Pagamentos</h2>
-          <p className="text-xs text-mute">Conectados: Mercado Pago {ok.mercadopago ? '✓' : '✗'} · InfinitePay {ok.infinitepay ? '✓' : '✗'} · Sicoob {ok.sicoob ? '✓' : '✗'}</p>
+          <p className="text-xs text-mute">Conectados: Nubank {ok.nubank ? '✓' : '✗'} · InfinitePay {ok.infinitepay ? '✓' : '✗'} · Mercado Pago {ok.mercadopago ? '✓' : '✗'} · Sicoob {ok.sicoob ? '✓' : '✗'}</p>
           <div className="grid gap-3 md:grid-cols-3">
             <div><label className="label">Pix recebe por</label>
               <select name="gateway_pix" defaultValue={s.gateway_pix} className="input">
-                <option value="auto">Automático</option><option value="mercadopago">Mercado Pago (QR no site)</option><option value="sicoob">Sicoob (QR no site)</option><option value="infinitepay">InfinitePay (checkout deles)</option>
+                <option value="auto">Automático</option><option value="nubank">Nubank – Pix direto, taxa zero (confirmação manual)</option><option value="mercadopago">Mercado Pago (QR no site)</option><option value="sicoob">Sicoob (QR no site)</option><option value="infinitepay">InfinitePay (checkout deles)</option>
               </select></div>
             <div><label className="label">Cartão recebe por</label>
               <select name="gateway_cartao" defaultValue={s.gateway_cartao} className="input">
                 <option value="auto">Automático</option><option value="mercadopago">Mercado Pago</option><option value="infinitepay">InfinitePay</option>
               </select></div>
             <F name="infinitepay_handle" label="InfiniteTag (InfinitePay)" value={s.infinitepay_handle} hint="Seu usuário no app InfinitePay, sem o $" />
+          </div>
+          <div className="grid gap-3 rounded-lg border border-line p-3 md:grid-cols-4">
+            <p className="text-xs font-bold text-gold md:col-span-4">Nubank – Pix direto na sua chave (sem taxa). O cliente paga pelo QR e manda o comprovante; você confere no app e marca o pedido como "pago".</p>
+            <F name="nubank_chave" label="Chave Pix" value={s.nubank_chave} />
+            <div><label className="label">Tipo da chave</label>
+              <select name="nubank_tipo" defaultValue={s.nubank_tipo} className="input">
+                <option value="cnpj">CNPJ</option><option value="cpf">CPF</option><option value="email">E-mail</option><option value="telefone">Celular</option><option value="aleatoria">Aleatória</option>
+              </select></div>
+            <F name="nubank_nome" label="Nome do recebedor" value={s.nubank_nome} hint="Como aparece no Nubank (até 25 letras)" />
+            <F name="nubank_cidade" label="Cidade" value={s.nubank_cidade} />
           </div>
           <p className="text-[11px] text-mute">Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Manage → Keys and secrets).</p>
         </section>

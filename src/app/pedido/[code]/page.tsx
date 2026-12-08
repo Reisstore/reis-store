@@ -36,7 +36,7 @@ export default async function Pedido({ params, searchParams }: { params: { code:
       <p className="text-xs uppercase tracking-widest text-mute">Pedido {o.code}</p>
       <h1 className="mt-1 text-3xl font-extrabold">{t}</h1>
       <p className="mt-2 text-mute">{s}</p>
-      {o.status === 'pendente' && o.pixCode && !pixExpired && <PixBox code={o.pixCode} qr={o.pixQr} orderCode={o.code} expiresAt={o.pixExpiresAt?.toISOString() ?? null} />}
+      {o.status === 'pendente' && o.pixCode && !pixExpired && <PixBox code={o.pixCode} qr={o.pixQr} orderCode={o.code} expiresAt={o.gateway === 'nubank' ? null : o.pixExpiresAt?.toISOString() ?? null} manual={o.gateway === 'nubank'} whatsapp={SITE.whatsapp} total={brl(o.total)} />}
       {o.status === 'pendente' && o.pixCode && pixExpired && <p className="mt-6 rounded-lg bg-panel p-4 text-sm">O Pix deste pedido expirou. Refaça a compra ou chame a gente no WhatsApp.</p>}
       {o.tracking && <p className="mt-4 rounded-lg bg-panel p-4">Rastreio: <b className="text-gold">{o.tracking}</b></p>}
       <div className="mt-8 rounded-2xl border border-line p-5">

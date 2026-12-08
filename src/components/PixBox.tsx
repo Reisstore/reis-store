@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-export default function PixBox({ code, qr, orderCode, expiresAt }: { code: string; qr: string | null; orderCode: string; expiresAt: string | null }) {
+export default function PixBox({ code, qr, orderCode, expiresAt, manual, whatsapp, total }: { code: string; qr: string | null; orderCode: string; expiresAt: string | null; manual?: boolean; whatsapp?: string; total?: string }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState('');
@@ -26,7 +26,14 @@ export default function PixBox({ code, qr, orderCode, expiresAt }: { code: strin
       <p className="mt-4 text-xs text-mute">Ou copie o código e cole no app do seu banco (Pix Copia e Cola):</p>
       <p className="mt-2 break-all rounded-lg bg-panel p-3 text-left font-mono text-[11px] text-mute">{code}</p>
       <button onClick={copy} className="btn-gold mt-3 w-full">{copied ? 'Código copiado ✓' : 'Copiar código Pix'}</button>
-      <p className="mt-3 flex items-center justify-center gap-2 text-xs text-mute"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" /> Aguardando pagamento{left && ` · expira em ${left}`}. A confirmação é automática.</p>
+      {manual ? (
+        <>
+          <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Olá! Paguei o Pix do pedido ${orderCode}${total ? ` (${total})` : ''}. Segue o comprovante:`)}`} target="_blank" rel="noopener" className="btn-ghost mt-3 w-full">Enviar comprovante no WhatsApp</a>
+          <p className="mt-3 text-xs text-mute">Depois de pagar, envie o comprovante. Assim que conferirmos, seu pedido entra em separação.</p>
+        </>
+      ) : (
+        <p className="mt-3 flex items-center justify-center gap-2 text-xs text-mute"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" /> Aguardando pagamento{left && ` · expira em ${left}`}. A confirmação é automática.</p>
+      )}
     </div>
   );
 }

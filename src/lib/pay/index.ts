@@ -4,9 +4,10 @@ import { getSettings } from '../settings';
 import { mpEnabled, mpPix, mpPixStatus, mpCardCheckout } from './mercadopago';
 import { sicoobEnabled, sicoobPix, sicoobPixStatus } from './sicoob';
 import { ipCreateLink, ipPaymentCheck } from './infinitepay';
+import { buildPixCode, type KeyType } from './pixstatic';
 import type { Payer, PixCharge } from './types';
 
-export type PixGw = 'sicoob' | 'mercadopago' | 'infinitepay';
+export type PixGw = 'sicoob' | 'mercadopago' | 'infinitepay' | 'nubank';
 export type CardGw = 'mercadopago' | 'infinitepay';
 
 const ipHandle = async () => ((await getSettings()).infinitepay_handle || process.env.INFINITEPAY_HANDLE || '').trim().replace(/^\$/, '');
@@ -14,16 +15,17 @@ const ipHandle = async () => ((await getSettings()).infinitepay_handle || proces
 /** Quais gateways estão prontos para uso (tem credencial/handle configurado). */
 export async function availableGateways() {
   const h = await ipHandle();
-  return { sicoob: sicoobEnabled(), mercadopago: mpEnabled(), infinitepay: !!h };
+  const s = await getSettings();
+  return { sicoob: sicoobEnabled(), mercadopago: mpEnabled(), infinitepay: !!h, nubank: !!(s.nubank_chave && s.nubank_nome && s.nubank_cidade) };
 }
 
-/** Gateway do Pix escolhido no painel (Frete e pagamento). "auto" = Sicoob > Mercado Pago > InfinitePay. */
+/** Gateway do Pix escolhido no painel (Frete e pagamento). "auto" = Nubank (taxa zero) > Sicoob > Mercado Pago > InfinitePay. */
 export async function pixGateway(): Promise<PixGw | null> {
   const s = await getSettings();
   const ok = await availableGateways();
   const want = (s.gateway_pix || process.env.PIX_GATEWAY || 'auto') as PixGw | 'auto';
   if (want !== 'auto' && ok[want]) return want;
-  return ok.sicoob ? 'sicoob' : ok.mercadopago ? 'mercadopago' : ok.infinitepay ? 'infinitepay' : null;
+  return ok.nubank ? 'nubank' : ok.sicoob ? 'sicoob' : ok.mercadopago ? 'mercadopago' : ok.infinitepay ? 'infinitepay' : null;
 }
 /** Gateway do cartão. "auto" = Mercado Pago > InfinitePay. */
 export async function cardGateway(): Promise<CardGw | null> {
@@ -34,9 +36,14 @@ export async function cardGateway(): Promise<CardGw | null> {
   return ok.mercadopago ? 'mercadopago' : ok.infinitepay ? 'infinitepay' : null;
 }
 
-/** Pix com QR na própria loja (Sicoob ou Mercado Pago). */
-export async function createPix(gw: 'sicoob' | 'mercadopago', code: string, amount: number, payer: Payer, siteUrl: string): Promise<PixCharge> {
-  const c = gw === 'sicoob' ? await sicoobPix(code, amount, payer) : await mpPix(code, amount, payer, siteUrl);
+/** Pix com QR na própria loja (Nubank direto, Sicoob ou Mercado Pago). */
+export async function createPix(gw: 'sicoob' | 'mercadopago' | 'nubank', code: string, amount: number, payer: Payer, siteUrl: string): Promise<PixCharge> {
+  let c: PixCharge;
+  if (gw === 'nubank') {
+    const s = await getSettings();
+    c = { gateway: 'nubank', txid: code, expiresAt: new Date(Date.now() + 48 * 3600_000),
+      code: buildPixCode({ key: s.nubank_chave, keyType: s.nubank_tipo as KeyType, name: s.nubank_nome, city: s.nubank_cidade, amount, txid: code }) };
+  } else c = gw === 'sicoob' ? await sicoobPix(code, amount, payer) : await mpPix(code, amount, payer, siteUrl);
   if (!c.qr && c.code) c.qr = await QRCode.toDataURL(c.code, { margin: 1, width: 320 });
   return c;
 }
@@ -81,6 +88,7 @@ export async function refreshPix(orderId: number) {
   const o = await db.order.findUnique({ where: { id: orderId } });
   if (!o || o.status !== 'pendente') return o?.status;
   if (o.gateway === 'infinitepay') return refreshInfinitePay(o.id);
+  if (o.gateway === 'nubank') return o.status; // Pix direto: confirmação manual no painel
   if (!o.pixTxid) return o.status;
   const st = o.gateway === 'sicoob' ? await sicoobPixStatus(o.pixTxid, Number(o.total)) : await mpPixStatus(o.pixTxid);
   if (st === 'pago') await markPaid(o.id);

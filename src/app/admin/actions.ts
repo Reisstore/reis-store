@@ -6,6 +6,7 @@ import { isAdmin, checkPassword, hasPassword, setPassword, startSession, endSess
 import { saveSettings, DEFAULTS } from '@/lib/settings';
 import { sicoobRegisterWebhook } from '@/lib/pay/sicoob';
 import { SITE } from '@/lib/config';
+import { markPaid } from '@/lib/pay';
 
 async function guard() {
   if (!(await isAdmin())) throw new Error('não autorizado');
@@ -46,7 +47,10 @@ export async function logout() { endSession(); redirect('/admin/login/'); }
 export async function updateOrder(fd: FormData) {
   await guard();
   const id = Number(fd.get('id'));
-  await db.order.update({ where: { id }, data: { status: String(fd.get('status')), tracking: String(fd.get('tracking') || '') || null, notes: String(fd.get('notes') || '') || null } });
+  const status = String(fd.get('status'));
+  const cur = await db.order.findUnique({ where: { id }, select: { status: true } });
+  if (cur?.status === 'pendente' && status === 'pago') await markPaid(id); // baixa estoque e conta o cupom
+  await db.order.update({ where: { id }, data: { status, tracking: String(fd.get('tracking') || '') || null, notes: String(fd.get('notes') || '') || null } });
   revalidatePath('/admin');
 }
 
