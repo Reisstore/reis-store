@@ -164,6 +164,9 @@ export async function saveConfig(fd: FormData) {
   await guard();
   const vals: Record<string, string> = {};
   for (const k of Object.keys(DEFAULTS)) { const v = fd.get(k); if (v !== null) vals[k] = String(v).trim(); }
+  // token secreto: campo vazio = manter o atual; marcar "remover" apaga
+  if (!vals.superfrete_token) delete vals.superfrete_token;
+  if (fd.get('superfrete_token_remove') === 'on') vals.superfrete_token = '';
   await saveSettings(vals as any);
   revalidatePath('/', 'layout');
   redirect('/admin/configuracoes/?ok=1');

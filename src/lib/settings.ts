@@ -10,6 +10,7 @@ export const DEFAULTS = {
   frete_drop_prazo_extra: process.env.FRETE_DROP_PRAZO_EXTRA ?? '4',
   gateway_pix: process.env.PIX_GATEWAY ?? 'auto', // auto | sicoob | mercadopago | infinitepay
   gateway_cartao: 'auto', // auto | mercadopago | infinitepay
+  superfrete_token: '', // token da API do SuperFrete (secreto: nunca é mostrado de volta no painel)
   desconto_pix: '15', // % de desconto no Pix
   desconto_nupay: '5', // % de desconto pagando com NuPay (qualquer nº de parcelas)
   infinitepay_handle: process.env.INFINITEPAY_HANDLE ?? '', // InfiniteTag, sem o $

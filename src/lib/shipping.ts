@@ -6,7 +6,7 @@ export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | n
 export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' };
 
 const SF_URL = process.env.SUPERFRETE_URL ?? 'https://api.superfrete.com';
-const SF_TOKEN = () => process.env.SUPERFRETE_TOKEN;
+export const sfToken = (s: Record<string, string>) => process.env.SUPERFRETE_TOKEN || s.superfrete_token || '';
 
 export function regionFromCep(cep: string): string | null {
   const c = cep.replace(/\D/g, '');
@@ -29,7 +29,7 @@ async function superfrete(from: string, to: string, items: ShipItem[], services:
   const r = await fetch(`${SF_URL}/api/v0/calculator`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${SF_TOKEN()}`,
+      Authorization: `Bearer ${sfToken(s)}`,
       'User-Agent': `Reis Store 1.0 (${process.env.CONTATO_EMAIL ?? 'reisstoremg@gmail.com'})`,
       accept: 'application/json', 'content-type': 'application/json',
     },
@@ -61,7 +61,7 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   }
 
   let opts: ShipOption[] = [];
-  if (SF_TOKEN() && [...groups.values()].every((g) => g.from.length === 8)) {
+  if (sfToken(s) && [...groups.values()].every((g) => g.from.length === 8)) {
     try {
       // uma cotação por origem; só oferece serviços disponíveis em todas, somando preço e usando o maior prazo
       const perGroup = await Promise.all([...groups.values()].map(async (g) => ({ g, list: await superfrete(g.from, to, g.items, s.frete_servicos, subtotal, s) })));

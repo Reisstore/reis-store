@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { brl } from '@/lib/money';
 import { hasPassword } from '@/lib/auth';
 import { getSettings } from '@/lib/settings';
+import { sfToken } from '@/lib/shipping';
 import { pixGateway, cardGateway } from '@/lib/pay';
 import { PageHead, StatusTag, Kpi, fmtDate } from '@/components/admin/ui';
 
@@ -27,7 +28,7 @@ export default async function Inicio() {
     { ok: pw, t: 'Senha do painel criada', href: '/admin/configuracoes/' },
     { ok: !!pix, t: 'Pix configurado (Nubank: chave, nome e cidade)', href: '/admin/configuracoes/' },
     { ok: !!card, t: 'Cartão configurado (InfiniteTag da InfinitePay)', href: '/admin/configuracoes/' },
-    { ok: !!process.env.SUPERFRETE_TOKEN, t: 'Frete em tempo real (token do SuperFrete)', href: '/admin/configuracoes/' },
+    { ok: !!sfToken(s), t: 'Frete em tempo real (token do SuperFrete)', href: '/admin/configuracoes/' },
     { ok: !!s.origem_cep, t: 'CEP de onde você posta os pedidos', href: '/admin/configuracoes/' },
   ];
   const faltam = checklist.filter((c) => !c.ok).length;

@@ -1,6 +1,7 @@
 import PasswordInput from '@/components/PasswordInput';
 import { PageHead } from '@/components/admin/ui';
 import { getSettings } from '@/lib/settings';
+import { sfToken } from '@/lib/shipping';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardGateway, availableGateways, nupayEnabled } from '@/lib/pay';
 import { sicoobEnabled } from '@/lib/pay/sicoob';
@@ -11,7 +12,7 @@ const F = ({ name, label, value, hint }: { name: string; label: string; value: s
 
 export default async function Config({ searchParams }: { searchParams: { ok?: string; erro?: string } }) {
   const s = await getSettings();
-  const sf = !!process.env.SUPERFRETE_TOKEN;
+  const sf = !!sfToken(s);
   const pix = await pixGateway();
   const card = await cardGateway();
   const ok = await availableGateways();
@@ -71,6 +72,12 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
         </section>
         <section className="space-y-3 card">
           <h2 className="text-[15px] font-semibold">Frete</h2>
+          <div className="rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3">
+            <label className="label">Token do SuperFrete</label>
+            <input key={Date.now()} name="superfrete_token" type="password" autoComplete="off" className="input" placeholder={s.superfrete_token ? 'Token salvo ••••••• (cole outro só se quiser trocar)' : process.env.SUPERFRETE_TOKEN ? 'Configurado no Netlify' : 'Cole aqui o token gerado no SuperFrete'} />
+            <p className="mt-1 text-[11px] text-mute">No SuperFrete: Integrações → Desenvolvedores → Gerar token. Fica guardado em segredo e não aparece de novo aqui.</p>
+            {s.superfrete_token && <label className="mt-2 flex items-center gap-2 text-[12px]"><input type="checkbox" name="superfrete_token_remove" /> Remover token salvo</label>}
+          </div>
           <div className="grid gap-3 md:grid-cols-2">
             <F name="frete_gratis_min" label="Frete grátis a partir de (R$)" value={s.frete_gratis_min} hint="0 = sem frete grátis. Vale para a opção mais barata." />
             <F name="frete_servicos" label="Serviços SuperFrete" value={s.frete_servicos} hint="1 PAC · 2 SEDEX · 3 Jadlog · 17 Mini Envios · 33 J&T" />
