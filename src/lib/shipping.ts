@@ -30,7 +30,7 @@ async function superfrete(from: string, to: string, items: ShipItem[], services:
     method: 'POST',
     headers: {
       Authorization: `Bearer ${SF_TOKEN()}`,
-      'User-Agent': `Reis Store 1.0 (${process.env.CONTATO_EMAIL ?? 'contato@reisstoremg.com'})`,
+      'User-Agent': `Reis Store 1.0 (${process.env.CONTATO_EMAIL ?? 'reisstoremg@gmail.com'})`,
       accept: 'application/json', 'content-type': 'application/json',
     },
     body: JSON.stringify({ from: { postal_code: from }, to: { postal_code: to }, services, options: { own_hand: false, receipt: false, insurance_value: value, use_insurance_value: false }, products }),
