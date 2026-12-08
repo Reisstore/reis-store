@@ -17,6 +17,7 @@ export const DEFAULTS = {
   nubank_tipo: 'cnpj', // cpf | cnpj | email | telefone | aleatoria
   nubank_nome: 'REIS STORE', // nome do recebedor (até 25 letras)
   nubank_cidade: '', // cidade do recebedor
+  pix_razao_social: '', // nome exato que aparece no app do banco ao pagar (razão social), mostrado ao cliente para conferir
   peso_calcado: '1.0', dims_calcado: '13x22x33', // kg | AxLxC em cm (caixa de tênis)
   peso_roupa: '0.3', dims_roupa: '4x25x30',
   frete_fixo_sudeste: process.env.FRETE_SUDESTE ?? '17.90', // usado se o SuperFrete falhar

@@ -56,6 +56,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
               </select></div>
             <F name="nubank_nome" label="Nome do recebedor" value={s.nubank_nome} hint="Como aparece no Nubank (até 25 letras)" />
             <F name="nubank_cidade" label="Cidade" value={s.nubank_cidade} />
+            <div className="md:col-span-4"><F name="pix_razao_social" label="Nome que aparece no app do banco ao pagar (razão social)" value={s.pix_razao_social} hint="Faça um Pix de teste e copie o nome exatamente como aparece. O cliente vê esse nome na tela do Pix para conferir, junto com o aviso de que é a razão social da Reis Store." /></div>
           </div>
           <p className="text-[11px] text-mute">NuPay, Mercado Pago e Sicoob usam chaves secretas: ficam no Netlify (Project configuration → Environment variables). NuPay: NUPAY_MERCHANT_KEY e NUPAY_MERCHANT_TOKEN. Endereço de aviso (callback) para informar à NuPay: {process.env.SITE_URL ?? 'https://reisstoremg.com'}/api/webhooks/nupay/</p>
         </section>

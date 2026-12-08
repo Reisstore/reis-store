@@ -141,7 +141,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
             ))}
           </div>
           <p className="mt-3 text-xs text-mute">
-            {method === 'pix' && <>O QR Code aparece na próxima tela. O pagamento vai direto para a <b>Reis Store · CNPJ {SITE.cnpj}</b>. Confira esse nome no app do seu banco antes de confirmar.</>}
+            {method === 'pix' && <>O QR Code aparece na próxima tela. O pagamento vai direto para a conta da <b>Reis Store · CNPJ {SITE.cnpj}</b>. Na próxima tela mostramos o nome exato que vai aparecer no app do seu banco, para você conferir antes de confirmar.</>}
             {method === 'nupay' && <>Na próxima tela você é levado ao app do Nubank para aprovar o pagamento com segurança. A confirmação é automática.</>}
             {method === 'cartao' && <>Na próxima tela você paga no ambiente seguro do nosso parceiro de pagamentos. Não guardamos os dados do seu cartão.</>}
           </p>

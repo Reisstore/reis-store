@@ -43,7 +43,7 @@ export default async function Pedido({ params, searchParams }: { params: { code:
       <p className="text-xs uppercase tracking-widest text-mute">Pedido {o.code}</p>
       <h1 className="mt-1 text-[26px] font-semibold tracking-[.04em] md:text-[32px]">{t}</h1>
       <p className="mt-2 text-mute">{s}</p>
-      {o.status === 'pendente' && o.pixCode && !pixExpired && <PixBox code={o.pixCode} qr={o.pixQr} orderCode={o.code} expiresAt={o.gateway === 'nubank' ? null : o.pixExpiresAt?.toISOString() ?? null} manual={o.gateway === 'nubank'} whatsapp={SITE.whatsapp} total={brl(o.total)} receiver={o.gateway === 'nubank' ? st.nubank_nome : undefined} doc={o.gateway === 'nubank' ? doc : undefined} />}
+      {o.status === 'pendente' && o.pixCode && !pixExpired && <PixBox code={o.pixCode} qr={o.pixQr} orderCode={o.code} expiresAt={o.gateway === 'nubank' ? null : o.pixExpiresAt?.toISOString() ?? null} manual={o.gateway === 'nubank'} whatsapp={SITE.whatsapp} total={brl(o.total)} receiver={o.gateway === 'nubank' ? (st.pix_razao_social || st.nubank_nome) : undefined} legalName={o.gateway === 'nubank' && !!st.pix_razao_social} doc={o.gateway === 'nubank' ? doc : undefined} />}
       {o.status === 'pendente' && o.gateway === 'nupay' && <NupayRetry orderCode={o.code} total={brl(o.total)} cancelled={searchParams.nupay === 'cancelado'} />}
       {o.status === 'pendente' && o.pixCode && pixExpired && <p className="mt-6 rounded-lg bg-panel p-4 text-sm">O Pix deste pedido expirou. Refaça a compra ou chame a gente no WhatsApp.</p>}
       {o.tracking && <p className="mt-4 rounded-lg bg-panel p-4">Rastreio: <b className="text-gold">{o.tracking}</b></p>}

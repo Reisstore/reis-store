@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PixMark } from './PayIcons';
-type P = { code: string; qr: string | null; orderCode: string; expiresAt: string | null; manual?: boolean; whatsapp?: string; total?: string; receiver?: string; doc?: string };
-export default function PixBox({ code, qr, orderCode, expiresAt, manual, whatsapp, total, receiver, doc }: P) {
+type P = { code: string; qr: string | null; orderCode: string; expiresAt: string | null; manual?: boolean; whatsapp?: string; total?: string; receiver?: string; doc?: string; legalName?: boolean };
+export default function PixBox({ code, qr, orderCode, expiresAt, manual, whatsapp, total, receiver, doc, legalName }: P) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState('');
@@ -42,6 +42,7 @@ export default function PixBox({ code, qr, orderCode, expiresAt, manual, whatsap
             <div className="mt-4 rounded-lg border border-[#cdebd8] bg-[#f1faf4] p-3">
               <p className="text-[12px] text-neutral-600">Confira no app do banco, antes de pagar:</p>
               {receiver && <p>Recebedor: <b>{receiver}</b></p>}
+              {legalName && <p className="mt-1 text-[12px] text-neutral-600">Esse é o nome registrado da empresa (razão social) da <b>Reis Store</b>. É normal o banco mostrar ele em vez do nome da loja.</p>}
               {doc && <p>CNPJ: <b>{doc}</b></p>}
               {total && <p>Valor: <b>{total}</b></p>}
             </div>
