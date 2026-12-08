@@ -12,7 +12,7 @@ export const SITE = {
   cnpj: '58.602.732/0001-31',
   adbar: (freeMin: number, pix: number, nupay: number) => [
     ...(pix > 0 ? [`⚡ ${pix}% OFF NO PIX EM TODO O SITE ⚡`] : []),
-    ...(nupay > 0 ? [`💜 ${nupay}% OFF PAGANDO COM NUPAY, À VISTA OU PARCELADO 💜`] : []),
+    ...(nupay > 0 ? [`💜 ${nupay}% OFF NO CARTÃO NUBANK VIA NUPAY, ATÉ PARCELADO 💜`] : []),
     ...(freeMin > 0 ? [`🚛 FRETE GRÁTIS ACIMA DE R$${freeMin.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🚛`] : []),
     `💳 PARCELE EM ATÉ ${process.env.MAX_PARCELAS ?? 12}X SEM JUROS 💳`,
   ],

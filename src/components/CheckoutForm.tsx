@@ -126,8 +126,8 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
           <div className="space-y-2.5">
             {([
               ['pix', <PixMark key="i" size={22} />, 'Pix', pay.pix, pixManual ? 'Pague pelo app do seu banco com QR Code ou Copia e Cola' : 'Aprovação na hora pelo app do seu banco', 'bg-[#e7f6ec] text-ok'],
-              ...(pay.nupayOn ? [['nupay', <NuMark key="i" size={22} />, 'NuPay', pay.nupay, 'Pague pelo app do Nubank, à vista ou parcelado', 'bg-[#f3e8fb] text-[#820ad1]']] : []),
-              ['cartao', <CardMark key="i" size={22} />, 'Cartão de crédito', 0, `Em até ${parcelas(base || subtotal)}x sem juros`, ''],
+              ...(pay.nupayOn ? [['nupay', <NuMark key="i" size={22} />, 'NuPay · cartão ou saldo Nubank', pay.nupay, 'Cartão de crédito Nubank em até 12x ou saldo da conta, aprovado no app do Nubank', 'bg-[#f3e8fb] text-[#820ad1]']] : []),
+              ['cartao', <CardMark key="i" size={22} />, pay.nupayOn ? 'Cartão de outros bancos' : 'Cartão de crédito', 0, `Em até ${parcelas(base || subtotal)}x sem juros`, ''],
             ] as [typeof method, React.ReactNode, string, number, string, string][]).map(([v, icon, t, off, sub, tag]) => (
               <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-4 transition ${method === v ? 'border-black bg-panel' : 'border-line hover:border-neutral-400'}`}>
                 <input type="radio" name="m" className="h-4 w-4 accent-black" checked={method === v} onChange={() => setMethod(v)} />
