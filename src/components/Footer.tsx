@@ -1,57 +1,73 @@
 import Link from 'next/link';
 import { SITE } from '@/lib/config';
-import { Insta, Face } from './icons';
+import { Insta } from './icons';
 
 type L = { label: string; href: string };
-const Pay = ({ t, c = '#000' }: { t: string; c?: string }) => (
-  <span className="inline-grid h-[24px] min-w-[38px] place-items-center rounded-[3px] border border-neutral-300 bg-white px-1.5 text-[9px] font-bold uppercase" style={{ color: c }}>{t}</span>
+const fmtPhone = (p: string) => p.replace(/^55/, '').replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+
+// Bandeiras desenhadas de forma simples (cartões brancos com o nome/cor de cada bandeira)
+function Card({ children, bg = '#fff' }: { children: React.ReactNode; bg?: string }) {
+  return <span className="grid h-[28px] w-[46px] place-items-center overflow-hidden rounded-[3px] border border-white/20" style={{ background: bg }}>{children}</span>;
+}
+const Brands = ({ nupay }: { nupay?: boolean }) => (
+  <div className="grid w-fit grid-cols-4 gap-[6px] sm:grid-cols-5">
+    <Card><span className="text-[13px] font-black italic tracking-tight text-[#1a1f71]">VISA</span></Card>
+    <Card><svg width="30" height="18" viewBox="0 0 30 18"><circle cx="11" cy="9" r="8" fill="#eb001b" /><circle cx="19" cy="9" r="8" fill="#f79e1b" fillOpacity=".9" /></svg></Card>
+    <Card bg="#2e77bc"><span className="text-[7px] font-bold leading-[1.05] text-white text-center">AMERICAN<br />EXPRESS</span></Card>
+    <Card bg="#000"><span className="text-[13px] font-bold text-white">elo</span></Card>
+    <Card bg="#b3131b"><span className="text-[8.5px] font-bold italic text-white">Hipercard</span></Card>
+    <Card><span className="flex items-center gap-[2px] text-[11px] font-semibold text-[#32bcad]"><svg width="10" height="10" viewBox="0 0 24 24"><path fill="#32bcad" d="M12 1.8 22.2 12 12 22.2 1.8 12z" /></svg>pix</span></Card>
+    {nupay && <Card bg="#820ad1"><span className="text-[9px] font-bold text-white">NuPay</span></Card>}
+  </div>
 );
+const Ico = ({ d }: { d: string }) => <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={d} /></svg>;
+const I = {
+  wa: 'M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6zM9 8.5c0 3.5 3 6.5 6.5 6.5l1.5-1.5-2-1.2-1 .9a4.6 4.6 0 0 1-2.7-2.7l.9-1-1.2-2z',
+  sup: 'M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v5H5a1 1 0 0 1-1-1zM20 13h-3v5h2a1 1 0 0 0 1-1zM17 18c0 2-2 2.5-5 2.5',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  store: 'M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6',
+};
 
 export default function Footer({ links, welcome, nupay }: { links: L[]; welcome?: string | null; nupay?: boolean }) {
-  const phone = SITE.whatsapp;
+  const wa = SITE.whatsapp;
+  const legal = links.filter((l) => /trocas|privacidade|quem somos|como comprar|perguntas|guia|contato/i.test(l.label));
   return (
-    <footer className="bg-white text-black">
+    <footer className="bg-black text-white">
       {welcome && (
-        <div className="container-rs pb-10 pt-12 text-center">
-          <p className="mx-auto max-w-[560px] font-exa text-[17px] font-semibold uppercase leading-snug tracking-[.06em] md:text-[20px]">{welcome}</p>
+        <div className="border-b border-white/10">
+          <div className="container-rs py-10 text-center">
+            <p className="mx-auto max-w-[560px] font-exa text-[17px] font-semibold uppercase leading-snug tracking-[.06em] md:text-[20px]">{welcome}</p>
+          </div>
         </div>
       )}
-      <div className="container-rs grid grid-cols-1 gap-8 pb-10 pt-6 sm:grid-cols-2 md:grid-cols-4">
+      <div className="container-rs grid gap-10 py-12 md:grid-cols-[1fr_1.3fr_1fr] md:gap-8">
         <div>
-          <h4 className="mb-4 font-sans text-[16px]">Departamentos</h4>
-          {links.map((l) => <Link key={l.href} href={l.href} className="block py-[7px] text-[13px] hover:opacity-60">{l.label}</Link>)}
-        </div>
-        <div className="hidden sm:block">
-          <h4 className="mb-4 font-sans text-[16px]">Navegação</h4>
-          {links.map((l) => <Link key={l.href} href={l.href} className="block py-[7px] text-[13px] hover:opacity-60">{l.label}</Link>)}
+          <Link href="/"><img src="/logo.png" alt="Reis Store" className="h-[78px] w-auto" /></Link>
+          <a href={SITE.instagram} target="_blank" rel="noopener" aria-label="Instagram da Reis Store" className="mt-6 inline-block hover:opacity-70"><Insta size={26} /></a>
         </div>
         <div>
-          <h4 className="mb-4 font-sans text-[16px]">Entre em contato</h4>
-          <a href={`https://wa.me/${phone}`} className="block py-[7px] text-[13px] hover:opacity-60">{phone}</a>
-          <a href={`tel:+${phone}`} className="block py-[7px] text-[13px] hover:opacity-60">{SITE.phone}</a>
-          <a href={`mailto:${SITE.email}`} className="block py-[7px] text-[13px] hover:opacity-60">{SITE.email}</a>
+          <h4 className="mb-4 font-sans text-[17px] font-normal">Entre em contato</h4>
+          <ul className="space-y-3 text-[14px]">
+            <li><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener" className="flex items-center gap-2.5 hover:opacity-70"><Ico d={I.wa} />{fmtPhone(wa)}</a></li>
+            <li><a href={`tel:+${wa}`} className="flex items-center gap-2.5 hover:opacity-70"><Ico d={I.sup} />{wa.replace(/^55/, '')}</a></li>
+            <li><a href={`mailto:${SITE.email}`} className="flex items-center gap-2.5 hover:opacity-70"><Ico d={I.mail} />{SITE.email}</a></li>
+            <li className="flex items-center gap-2.5"><Ico d={I.store} />Congonhal - MG</li>
+          </ul>
         </div>
-        <div className="flex gap-4">
-          <a href={SITE.instagram} target="_blank" rel="noopener" aria-label="Instagram" className="hover:opacity-60"><Insta /></a>
-          <a href={SITE.facebook} target="_blank" rel="noopener" aria-label="Facebook" className="hover:opacity-60"><Face /></a>
-        </div>
-      </div>
-      <div className="border-t border-line">
-        <div className="container-rs grid gap-5 py-6 md:grid-cols-2">
-          <div className="flex flex-wrap items-center gap-2 text-[14px]">
-            <span className="mr-2">Meios de pagamento</span>
-            <Pay t="Pix" c="#32bcad" />{nupay && <Pay t="NuPay" c="#820ad1" />}<Pay t="Visa" c="#1a1f71" /><Pay t="Master" c="#eb001b" /><Pay t="Elo" /><Pay t="Amex" c="#2e77bc" /><Pay t="Hiper" c="#b3131b" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[14px]">
-            <span className="mr-2">Meios de envio</span>
-            <Pay t="Correios" c="#00416b" /><Pay t="Jadlog" c="#d71920" />
-          </div>
+        <div>
+          <h4 className="mb-3 font-sans text-[17px] font-normal">Formas de pagamento</h4>
+          <Brands nupay={nupay} />
+          <h4 className="mb-3 mt-6 font-sans text-[17px] font-normal">Segurança</h4>
+          <span className="inline-flex items-center gap-2 rounded-[4px] border border-white/40 bg-[#3a3a3a] px-2.5 py-1.5">
+            <svg width="20" height="22" viewBox="0 0 24 26" fill="#fff"><path d="M6 11V8a6 6 0 0 1 12 0v3h1.5A1.5 1.5 0 0 1 21 12.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 23.5v-11A1.5 1.5 0 0 1 4.5 11zm3 0h6V8a3 3 0 0 0-6 0z" /></svg>
+            <span className="leading-none"><span className="block text-[8px] font-semibold tracking-wider text-neutral-300">SITE SEGURO</span><span className="block text-[17px] font-black">SSL</span><span className="block text-[7px] text-neutral-300">CONEXÃO CRIPTOGRAFADA</span></span>
+          </span>
         </div>
       </div>
-      <div className="bg-[#e6e6e6]">
-        <div className="container-rs flex flex-col gap-2 py-4 text-[11px] md:flex-row md:items-center md:justify-between">
-          <span>Copyright Reis Store · CNPJ {SITE.cnpj} - {new Date().getFullYear()}. Todos os direitos reservados.</span>
-          <span className="flex items-center gap-1.5"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg> Site seguro · conexão criptografada (HTTPS)</span>
+      <div className="border-t border-white/10">
+        <div className="container-rs flex flex-col gap-3 py-5 text-[11px] text-neutral-400 md:flex-row md:items-center md:justify-between">
+          <span>© {new Date().getFullYear()} Reis Store · CNPJ {SITE.cnpj}. Todos os direitos reservados.</span>
+          {legal.length > 0 && <nav className="flex flex-wrap gap-x-4 gap-y-1">{legal.map((l) => <Link key={l.href} href={l.href} className="hover:text-white">{l.label === l.label.toUpperCase() ? l.label.charAt(0) + l.label.slice(1).toLowerCase() : l.label}</Link>)}</nav>}
         </div>
       </div>
     </footer>
