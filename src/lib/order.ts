@@ -59,7 +59,7 @@ export async function findCoupon(code: string | undefined, subtotal: number) {
 }
 
 /** Recalcula tudo no servidor: preço, estoque, cupom, desconto Pix e frete. Nunca confia no navegador. */
-export async function priceCart(input: Pick<CheckoutInput, 'items' | 'method' | 'cep' | 'shippingId' | 'coupon'>) {
+export async function priceCart(input: Pick<CheckoutInput, 'items' | 'method' | 'cep' | 'shippingId' | 'coupon'> & Partial<Pick<CheckoutInput, 'street' | 'number' | 'district' | 'city' | 'state'>>) {
   const s = await getSettings();
   const lines = await loadLines(input.items);
   const subtotal = r2(lines.reduce((t, l) => t + l.unit * l.qty, 0));
@@ -69,7 +69,7 @@ export async function priceCart(input: Pick<CheckoutInput, 'items' | 'method' | 
   const pd = await payDiscounts();
   const pct = input.method === 'pix' ? pd.pix : input.method === 'nupay' ? pd.nupay : 0;
   const pixDiscount = r2((afterCoupon * pct) / 100); // desconto da forma de pagamento (Pix ou NuPay)
-  const options = await quoteShipping(input.cep, shipItems(lines), subtotal);
+  const options = await quoteShipping(input.cep, shipItems(lines), subtotal, { street: input.street, number: input.number, district: input.district, city: input.city, state: input.state });
   const ship = options.find((o) => o.id === input.shippingId);
   if (!ship) throw new Error('Opção de frete indisponível. Recalcule o frete.');
   const total = r2(afterCoupon - pixDiscount + ship.price);

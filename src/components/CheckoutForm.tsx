@@ -21,7 +21,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
   const pay = usePay();
   const [f, setF] = useState({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
   const [method, setMethod] = useState<'pix' | 'cartao' | 'nupay'>('pix');
-  type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string };
+  type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string; km?: number; exact?: boolean };
   const [opts, setOpts] = useState<Opt[]>([]);
   const [shipId, setShipId] = useState('');
   const [shipErr, setShipErr] = useState('');
@@ -42,7 +42,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
     const c = f.cep.replace(/\D/g, '');
     if (c.length !== 8) { setOpts([]); setShipId(''); return; }
     setShipErr('');
-    fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }) })
+    fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), address: { street: f.street, number: f.number, district: f.district } }) })
       .then((r) => r.json()).then((d) => {
         if (d.error) { setShipErr(d.error); setOpts([]); setShipId(''); return; }
         setOpts(d.options); saveCep(c); setShipId((cur) => (d.options.some((o: Opt) => o.id === cur) ? cur : d.options[0]?.id ?? ''));
@@ -52,6 +52,19 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
     }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.cep, cartKey]);
+
+  // Entrega própria: recalcula pelo endereço exato (rua + número) quando o cliente termina de digitar
+  const hasLocal = opts.some((o) => o.source === 'local');
+  useEffect(() => {
+    const c = f.cep.replace(/\D/g, '');
+    if (!hasLocal || c.length !== 8 || !f.street || !f.number) return;
+    const t = setTimeout(() => {
+      fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })), address: { street: f.street, number: f.number, district: f.district } }) })
+        .then((r) => r.json()).then((d) => { if (!d.error) { setOpts(d.options); setShipId((cur) => (d.options.some((o: Opt) => o.id === cur) ? cur : d.options[0]?.id ?? '')); } }).catch(() => {});
+    }, 900);
+    return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLocal, f.street, f.number, f.district]);
 
   if (!items.length) return <div className="py-20 text-center text-mute">Sua sacola está vazia. <Link href="/" className="text-gold underline">Ver produtos</Link></div>;
 

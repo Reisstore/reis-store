@@ -1,10 +1,12 @@
 // Frete: cotação em tempo real no SuperFrete, agrupando os itens por origem (estoque próprio x drop).
 // Se o SuperFrete não estiver configurado ou falhar, usa a tabela fixa por região (Configurações).
 import { getSettings, n } from './settings';
-import { findZone } from './localZones';
+import { findZone, ORIGIN } from './localZones';
+import { geocode, roadKm } from './geo';
 
 export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | null; kind: 'calcado' | 'roupa' };
-export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' | 'local' | 'retirada' };
+export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' | 'local' | 'retirada'; km?: number; exact?: boolean };
+export type ShipAddress = { street?: string; number?: string; district?: string; city?: string; state?: string };
 
 const SF_URL = process.env.SUPERFRETE_URL ?? 'https://api.superfrete.com';
 export const sfToken = (s: Record<string, string>) => (process.env.SUPERFRETE_TOKEN || s.superfrete_token || '').replace(/^\s*Bearer\s+/i, '').replace(/\s+/g, '');
@@ -80,7 +82,7 @@ export function localInfo(cep: string, subtotal: number, s: Record<string, strin
   };
 }
 
-export async function quoteShipping(cep: string, items: ShipItem[], subtotal: number): Promise<ShipOption[]> {
+export async function quoteShipping(cep: string, items: ShipItem[], subtotal: number, addr?: ShipAddress): Promise<ShipOption[]> {
   const s = await getSettings();
   const to = cep.replace(/\D/g, '');
   const region = regionFromCep(to);
@@ -129,8 +131,19 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   const extra: ShipOption[] = [];
   const li = allOwn ? localInfo(to, subtotal, s) : null;
   if (li && li.eligible) {
-    const base = localPrice(li.km, s);
-    extra.push({ id: 'local', name: `${s.entrega_local_nome || 'Entrega própria'} · ${li.city}`, company: 'Reis Store', price: li.price, originalPrice: base, days: li.days, free: li.price === 0, source: 'local' });
+    // Distância até o endereço exato (rua/número); sem endereço ou se o mapa não achar, usa o centro da cidade.
+    let km = li.km, exact = false;
+    const zone = findZone(to);
+    if (zone && addr?.street && zone.km > 0) {
+      const o = (s.entrega_local_origem || '').split(',').map(Number);
+      const origin = o.length === 2 && o.every((x) => isFinite(x) && x !== 0) ? { lat: o[0], lon: o[1] } : ORIGIN;
+      const pt = await geocode({ street: addr.street, number: addr.number, district: addr.district, city: zone.city, state: 'MG' }, zone);
+      const rk = pt ? await roadKm(origin, pt) : null;
+      if (rk != null && rk <= zone.km + 25) { km = Math.ceil(rk); exact = true; }
+    }
+    const base = localPrice(km, s);
+    const price = li.price === 0 ? 0 : base; // li.price 0 = atingiu o grátis (ou Congonhal)
+    extra.push({ id: 'local', name: `${s.entrega_local_nome || 'Entrega própria'} · ${li.city}`, company: 'Reis Store', price, originalPrice: base, days: li.days, free: price === 0, source: 'local', km, exact });
   }
   // retirada: só para quem está na área da entrega própria (se houver lista de CEPs); sem lista, aparece para todos
   if (allOwn && s.retirada_ativa === '1' && s.retirada_endereco && (s.entrega_local_ativa !== '1' || !!localInfo(to, subtotal, s))) {

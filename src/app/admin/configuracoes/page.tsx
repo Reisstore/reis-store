@@ -103,7 +103,8 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="entrega_local_nome" label="Nome para o cliente" value={s.entrega_local_nome} />
             <F name="entrega_local_gratis_min" label="Grátis a partir de (R$)" value={s.entrega_local_gratis_min} hint="Vale para todas as cidades da entrega própria" />
             <F name="entrega_local_raio" label="Raio “perto” (km)" value={s.entrega_local_raio} />
-            <F name="entrega_local_preco_km" label="Valor por km (R$)" value={s.entrega_local_preco_km} hint="Frete = km de estrada até a loja × este valor (abaixo do grátis)" />
+            <F name="entrega_local_origem" label="Coordenadas da loja (saída)" value={s.entrega_local_origem} hint="No Google Maps, clique com o botão direito no local e copie os números (ex: -22.1489, -46.0405). Vazio = centro de Congonhal." />
+            <F name="entrega_local_preco_km" label="Valor por km (R$)" value={s.entrega_local_preco_km} hint="Frete = km de estrada da loja até o endereço do cliente × este valor (abaixo do grátis)" />
             <F name="entrega_local_prazo" label="Prazo (dias úteis)" value={s.entrega_local_prazo} hint="Entregamos em até X dias úteis" />
             <F name="entrega_local_min_longe" label="Pedido mínimo acima do raio (R$)" value={s.entrega_local_min_longe} hint="Abaixo disso, só Correios/transportadora" />
             <div className="md:col-span-3"><label className="label">CEPs extras (tratados como “perto”)</label><textarea name="entrega_local_ceps" defaultValue={s.entrega_local_ceps} rows={2} className="input" placeholder="Opcional. Um por linha: 37584000-37584999 ou 37550" /></div>
