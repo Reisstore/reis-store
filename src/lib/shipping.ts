@@ -6,7 +6,7 @@ export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | n
 export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' };
 
 const SF_URL = process.env.SUPERFRETE_URL ?? 'https://api.superfrete.com';
-export const sfToken = (s: Record<string, string>) => process.env.SUPERFRETE_TOKEN || s.superfrete_token || '';
+export const sfToken = (s: Record<string, string>) => (process.env.SUPERFRETE_TOKEN || s.superfrete_token || '').replace(/^\s*Bearer\s+/i, '').replace(/\s+/g, '');
 
 export function regionFromCep(cep: string): string | null {
   const c = cep.replace(/\D/g, '');
