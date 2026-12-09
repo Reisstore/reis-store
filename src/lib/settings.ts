@@ -13,7 +13,8 @@ export const DEFAULTS = {
   superfrete_token: '', // token da API do SuperFrete (secreto: nunca é mostrado de volta no painel)
   nupay_key: '', // Merchant Key da NuPay (secreto)
   nupay_token: '', // Merchant Token da NuPay (secreto)
-  nupay_sandbox: '', // '1' = ambiente de testes da NuPay
+  nupay_sandbox: '',
+  nupay_ativo: '', // '1' = mostrar NuPay no site (oculto por padrão) // '1' = ambiente de testes da NuPay
   desconto_pix: '15', // % de desconto no Pix
   desconto_nupay: '5', // % de desconto pagando com NuPay (qualquer nº de parcelas)
   infinitepay_handle: process.env.INFINITEPAY_HANDLE ?? '', // InfiniteTag, sem o $

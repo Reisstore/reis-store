@@ -4,7 +4,7 @@ import { getSettings } from '@/lib/settings';
 import { sfToken } from '@/lib/shipping';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardGateway, availableGateways, nupayEnabled } from '@/lib/pay';
-import { nupaySandbox } from '@/lib/pay/nupay';
+import { nupaySandbox, nupayConnected } from '@/lib/pay/nupay';
 import { sicoobEnabled } from '@/lib/pay/sicoob';
 
 const F = ({ name, label, value, hint }: { name: string; label: string; value: string; hint?: string }) => (
@@ -27,7 +27,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
         <p>Frete: {sf ? <b className="text-[#1e7d3a]">SuperFrete ativo</b> : <b className="text-[#b42318]">SuperFrete sem token (usando tabela)</b>}</p>
         <p>Pix: {pix ? <b className="text-[#1e7d3a]">{NOME[pix]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
         <p>Cartão: {card ? <b className="text-[#1e7d3a]">{NOME[card]}</b> : <b className="text-[#b42318]">não configurado</b>}</p>
-        <p>NuPay: {(await nupayEnabled()) ? <b className="text-[#1e7d3a]">conectado{(await nupaySandbox()) ? ' (modo teste)' : ''}</b> : <b className="text-[#6d7175]">não conectado</b>}</p>
+        <p>NuPay: {(await nupayEnabled()) ? <b className="text-[#1e7d3a]">ativo no site{(await nupaySandbox()) ? ' (modo teste)' : ''}</b> : (await nupayConnected()) ? <b className="text-[#8a5a00]">conectado, oculto no site</b> : <b className="text-[#6d7175]">não conectado</b>}</p>
       </section>
       <form action={saveConfig} className="space-y-6">
         <section className="space-y-3 card">
@@ -37,6 +37,7 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <p className="text-[13px] font-medium md:col-span-2">NuPay (cartão e saldo Nubank)</p>
             <div><label className="label">Merchant Key</label><input key={'k' + Date.now()} name="nupay_key" type="password" autoComplete="off" className="input" placeholder={s.nupay_key ? 'Salva ••••••• (cole outra só para trocar)' : 'Cole a Merchant Key da NuPay'} /></div>
             <div><label className="label">Merchant Token</label><input key={'t' + Date.now()} name="nupay_token" type="password" autoComplete="off" className="input" placeholder={s.nupay_token ? 'Salvo ••••••• (cole outro só para trocar)' : 'Cole o Merchant Token da NuPay'} /></div>
+            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-2"><input type="checkbox" name="nupay_ativo" defaultChecked={s.nupay_ativo === '1'} /> Mostrar NuPay no site (desligado = oculto para os clientes)</label>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="nupay_sandbox" defaultChecked={s.nupay_sandbox === '1'} /> Chaves de teste (sandbox)</label>
             {(s.nupay_key || s.nupay_token) && <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="nupay_remove" /> Remover chaves salvas</label>}
             <p className="text-[11px] text-mute md:col-span-2">As chaves ficam em segredo e não aparecem de novo. Endereço de aviso (callback) para informar à NuPay: https://reisstoremg.com/api/webhooks/nupay/</p>

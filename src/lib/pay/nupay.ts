@@ -10,9 +10,11 @@ async function creds() {
   const token = process.env.NUPAY_MERCHANT_TOKEN || s.nupay_token || '';
   const sandbox = process.env.NUPAY_SANDBOX === '1' || s.nupay_sandbox === '1';
   const api = process.env.NUPAY_API_URL ?? (sandbox ? 'https://sandbox-api.spinpay.com.br' : 'https://api.spinpay.com.br');
-  return { key, token, sandbox, api };
+  return { key, token, sandbox, api, on: s.nupay_ativo === '1' };
 }
-export const nupayEnabled = async () => { const c = await creds(); return !!(c.key && c.token); };
+export const nupayConnected = async () => { const c = await creds(); return !!(c.key && c.token); };
+/** NuPay só aparece e só aceita pagamento novo com chaves salvas E a opção "Mostrar NuPay no site" ligada. */
+export const nupayEnabled = async () => { const c = await creds(); return !!(c.key && c.token) && c.on; };
 export const nupaySandbox = async () => (await creds()).sandbox;
 const headers = async () => { const c = await creds(); return { 'Content-Type': 'application/json', 'X-Merchant-Key': c.key, 'X-Merchant-Token': c.token }; };
 const r2 = (v: number) => Math.round(v * 100) / 100;
