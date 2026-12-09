@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { useCart } from './CartProvider';
 import { brl, withOff } from '@/lib/money';
 import { usePay } from './PayProvider';
+import FreeShippingBar from './FreeShippingBar';
 
 export default function CartDrawer({ freeMin }: { freeMin: number }) {
   const pay = usePay();
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
-  const falta = Math.max(0, freeMin - subtotal);
   return (
     <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
       <div onClick={() => setOpen(false)} className={`absolute inset-0 bg-black/60 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`} />
@@ -16,12 +16,7 @@ export default function CartDrawer({ freeMin }: { freeMin: number }) {
           <h2 className="text-sm font-extrabold uppercase tracking-widest">Sua sacola</h2>
           <button onClick={() => setOpen(false)} className="text-2xl leading-none text-mute hover:text-cream" aria-label="Fechar">×</button>
         </div>
-        {items.length > 0 && (
-          <div className="border-b border-line px-5 py-3 text-xs">
-            {falta > 0 ? <>Faltam <b className="text-gold">{brl(falta)}</b> para o <b>frete grátis</b></> : <b className="text-gold">✓ Você ganhou frete grátis!</b>}
-            <div className="mt-2 h-1 rounded bg-line"><div className="h-1 rounded bg-gold" style={{ width: `${Math.min(100, (subtotal / freeMin) * 100)}%` }} /></div>
-          </div>
-        )}
+        {items.length > 0 && open && <div className="border-b border-line px-5 py-3"><FreeShippingBar subtotal={subtotal} compact /></div>}
         <div className="flex-1 overflow-y-auto px-5">
           {items.length === 0 && <p className="py-16 text-center text-sm text-mute">Sua sacola está vazia.</p>}
           {items.map((i) => (

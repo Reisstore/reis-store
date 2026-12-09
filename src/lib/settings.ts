@@ -25,11 +25,16 @@ export const DEFAULTS = {
   pix_razao_social: '', // nome exato que aparece no app do banco ao pagar (razão social), mostrado ao cliente para conferir
   peso_calcado: '1.0', dims_calcado: '13x22x33', // kg | AxLxC em cm (caixa de tênis)
   peso_roupa: '0.3', dims_roupa: '4x25x30',
-  entrega_local_ativa: '', // '1' = oferecer entrega própria para os CEPs abaixo
-  entrega_local_ceps: '', // um por linha: faixa 37584000-37584999 ou início do CEP (ex: 37584)
+  entrega_local_ativa: '', // '1' = entrega própria nas cidades até 50 km de Congonhal (lib/localZones.ts)
+  entrega_local_ceps: '', // CEPs extras (tratados como "perto"): faixa 37584000-37584999 ou início do CEP
   entrega_local_nome: 'Entrega própria Reis Store',
-  entrega_local_preco: '0',
-  entrega_local_prazo: '1', // dias úteis
+  entrega_local_raio: '20', // km: até aqui é "perto"
+  entrega_local_preco_perto: '9.90',
+  entrega_local_preco_longe: '14.90',
+  entrega_local_prazo_perto: '1', // dias úteis (0 = no mesmo dia)
+  entrega_local_prazo_longe: '2',
+  entrega_local_gratis_min: '249.90', // entrega própria grátis a partir deste subtotal
+  entrega_local_min_longe: '199.90', // pedido mínimo para entrega própria acima do raio "perto"
   retirada_ativa: '', // '1' = oferecer "retirar pessoalmente"
   retirada_endereco: '', // onde retirar (aparece para o cliente)
   retirada_prazo: '1',

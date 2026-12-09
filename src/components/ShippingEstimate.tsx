@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { brl } from '@/lib/money';
 import { Truck, Plus, Minus } from './icons';
+import { saveCep } from './FreeShippingBar';
 type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string };
 import { shipTitle, shipPrazo } from '@/lib/shipText';
 export default function ShippingEstimate({ variantId }: { variantId: number | null }) {
@@ -15,7 +16,7 @@ export default function ShippingEstimate({ variantId }: { variantId: number | nu
     e.preventDefault(); setBusy(true); setErr('');
     const r = await fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep, items: [{ variantId, qty: 1 }] }) });
     const d = await r.json(); setBusy(false);
-    if (!r.ok) { setErr(d.error); setOpts(null); } else setOpts(d.options);
+    if (!r.ok) { setErr(d.error); setOpts(null); } else { setOpts(d.options); saveCep(cep); }
   };
   return (
     <div className="mt-6 border-b border-line">

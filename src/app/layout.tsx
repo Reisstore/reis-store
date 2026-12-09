@@ -35,7 +35,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const [nav, s, welcome, pay] = await Promise.all([buildNav(), getSettings(), welcomeCoupon(), payDiscounts()]);
   const freeMin = n(s.frete_gratis_min);
-  const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin, pay.pix, pay.nupay)];
+  const localFree = s.entrega_local_ativa === '1' ? n(s.entrega_local_gratis_min) : 0;
+  const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin, pay.pix, pay.nupay), ...(localFree > 0 ? [`🛵 ENTREGA PRÓPRIA GRÁTIS EM POUSO ALEGRE E REGIÃO ACIMA DE R$${localFree.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🛵`] : [])];
   const links = nav.map((x) => ({ label: x.label, href: x.href }));
   return (
     <html lang="pt-BR">

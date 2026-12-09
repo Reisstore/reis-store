@@ -47,7 +47,9 @@ export default async function Product({ params }: P) {
         include: { variants: { orderBy: { position: 'asc' } } }, take: 16,
       })).map(toCard).filter((c) => c.sizes.length).slice(0, 12)
     : [];
-  const freeMin = n((await getSettings()).frete_gratis_min);
+  const st = await getSettings();
+  const freeMin = n(st.frete_gratis_min);
+  const localFree = st.entrega_local_ativa === '1' ? n(st.entrega_local_gratis_min) : 0;
   const inStock = p.variants.some((v) => v.stock === null || v.stock > 0);
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images.map((i) => SITE.url + i), sku: p.sku ?? String(p.id),
@@ -71,6 +73,7 @@ export default async function Product({ params }: P) {
           <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-ok"><Check size={13} /> Enviamos em até 5 dias úteis após a confirmação do pagamento</p>
           <PaymentDetails price={price} />
           {freeMin > 0 && <p className="mt-6 flex items-center gap-2 text-[14px]"><Truck size={20} className="text-accent" /><span><span className="text-accent">Frete grátis</span> a partir de {brl(freeMin)}</span></p>}
+          {localFree > 0 && <p className="mt-1.5 pl-7 text-[13px] text-neutral-700">🛵 Pouso Alegre e região (até 50 km): <b className="font-semibold">entrega própria grátis</b> acima de {brl(localFree)}</p>}
           <BuyBox
             product={{ handle: p.handle, name: p.name, price, image: p.images[0] ?? null }}
             variants={p.variants.map((v) => ({ id: v.id, size: v.size, available: v.stock === null || v.stock > 0, stock: v.stock }))}

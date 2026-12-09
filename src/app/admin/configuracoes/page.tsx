@@ -2,6 +2,7 @@ import PasswordInput from '@/components/PasswordInput';
 import { PageHead } from '@/components/admin/ui';
 import { getSettings } from '@/lib/settings';
 import { sfToken } from '@/lib/shipping';
+import { ZONES } from '@/lib/localZones';
 import { saveConfig, registerSicoobWebhook, changePassword } from '../actions';
 import { pixGateway, cardGateway, availableGateways, nupayEnabled } from '@/lib/pay';
 import { nupaySandbox, nupayConnected } from '@/lib/pay/nupay';
@@ -97,15 +98,22 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="dims_roupa" label="Pacote roupa (A x L x C cm)" value={s.dims_roupa} />
           </div>
           <div className="grid gap-3 rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3 md:grid-cols-3">
-            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="entrega_local_ativa" defaultChecked={s.entrega_local_ativa === '1'} /> Entrega própria para CEPs perto da loja</label>
-            <div className="md:col-span-3"><label className="label">CEPs atendidos</label><textarea name="entrega_local_ceps" defaultValue={s.entrega_local_ceps} rows={3} className="input" placeholder={'Um por linha. Ex:\n37584000-37584999\n37550 (todo CEP que começa com 37550)'} /></div>
+            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="entrega_local_ativa" defaultChecked={s.entrega_local_ativa === '1'} /> Entrega própria nas {ZONES.length} cidades até 50 km de Congonhal</label>
+            <details className="text-[12px] md:col-span-3"><summary className="cursor-pointer text-[#0059d5]">Ver cidades atendidas</summary><p className="mt-1 leading-relaxed text-mute">{ZONES.map((z) => `${z.city} (${z.km} km)`).join(' · ')}</p></details>
             <F name="entrega_local_nome" label="Nome para o cliente" value={s.entrega_local_nome} />
-            <F name="entrega_local_preco" label="Valor (R$)" value={s.entrega_local_preco} hint="0 = grátis. Fica grátis também acima do valor de frete grátis." />
-            <F name="entrega_local_prazo" label="Prazo (dias úteis)" value={s.entrega_local_prazo} hint="0 = no mesmo dia" />
+            <F name="entrega_local_gratis_min" label="Grátis a partir de (R$)" value={s.entrega_local_gratis_min} hint="Vale para todas as cidades da entrega própria" />
+            <F name="entrega_local_raio" label="Raio “perto” (km)" value={s.entrega_local_raio} />
+            <F name="entrega_local_preco_perto" label="Valor até o raio (R$)" value={s.entrega_local_preco_perto} hint="Abaixo do valor de frete grátis" />
+            <F name="entrega_local_prazo_perto" label="Prazo até o raio (dias úteis)" value={s.entrega_local_prazo_perto} hint="0 = no mesmo dia" />
+            <div />
+            <F name="entrega_local_preco_longe" label="Valor acima do raio (R$)" value={s.entrega_local_preco_longe} />
+            <F name="entrega_local_prazo_longe" label="Prazo acima do raio (dias úteis)" value={s.entrega_local_prazo_longe} />
+            <F name="entrega_local_min_longe" label="Pedido mínimo acima do raio (R$)" value={s.entrega_local_min_longe} hint="Abaixo disso, só Correios/transportadora" />
+            <div className="md:col-span-3"><label className="label">CEPs extras (tratados como “perto”)</label><textarea name="entrega_local_ceps" defaultValue={s.entrega_local_ceps} rows={2} className="input" placeholder="Opcional. Um por linha: 37584000-37584999 ou 37550" /></div>
             <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="retirada_ativa" defaultChecked={s.retirada_ativa === '1'} /> Cliente pode retirar pessoalmente (grátis)</label>
             <div className="md:col-span-2"><F name="retirada_endereco" label="Onde retirar" value={s.retirada_endereco} hint="Ex: Rua X, 123 – Centro, Congonhal (combinar horário pelo WhatsApp)" /></div>
             <F name="retirada_prazo" label="Pronto em (dias úteis)" value={s.retirada_prazo} />
-            <p className="text-[11px] text-mute md:col-span-3">Só aparecem quando todos os itens são do estoque próprio (produtos Drop saem do fornecedor). A retirada aparece só para os CEPs atendidos acima.</p>
+            <p className="text-[11px] text-mute md:col-span-3">Só aparecem quando todos os itens são do estoque próprio (produtos Drop saem do fornecedor). A retirada aparece só nas cidades da entrega própria (quando ela está ligada).</p>
           </div>
           <p className="pt-2 text-xs text-mute">Tabela fixa — usada só se o SuperFrete estiver fora do ar:</p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">

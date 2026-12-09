@@ -5,6 +5,7 @@ import { useCart } from './CartProvider';
 import { brl, parcelas } from '@/lib/money';
 import { usePay } from './PayProvider';
 import { shipTitle, shipPrazo } from '@/lib/shipText';
+import FreeShippingBar, { saveCep } from './FreeShippingBar';
 import { PixMark, NuMark, CardMark } from './PayIcons';
 import { SITE } from '@/lib/config';
 
@@ -44,7 +45,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
     fetch('/api/frete/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cep: c, items: items.map((i) => ({ variantId: i.variantId, qty: i.qty })) }) })
       .then((r) => r.json()).then((d) => {
         if (d.error) { setShipErr(d.error); setOpts([]); setShipId(''); return; }
-        setOpts(d.options); setShipId((cur) => (d.options.some((o: Opt) => o.id === cur) ? cur : d.options[0]?.id ?? ''));
+        setOpts(d.options); saveCep(c); setShipId((cur) => (d.options.some((o: Opt) => o.id === cur) ? cur : d.options[0]?.id ?? ''));
       });
     fetch(`https://viacep.com.br/ws/${c}/json/`).then((r) => r.json()).then((a) => {
       if (!a.erro) setF((x) => ({ ...x, street: x.street || a.logradouro, district: x.district || a.bairro, city: a.localidade, state: a.uf }));
@@ -163,6 +164,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
         </div>
         {couponErr && <p className="mt-1 text-xs text-red-600">{couponErr}</p>}
         <div className="mt-4 space-y-1 text-sm">
+          <div className="mb-3"><FreeShippingBar subtotal={subtotal} cep={f.cep} /></div>
           <div className="flex justify-between"><span>Subtotal</span><span>{brl(subtotal)}</span></div>
           {coupon && <div className="flex justify-between text-gold"><span>Cupom {coupon.code} <button type="button" className="text-xs text-mute underline" onClick={() => { setCoupon(null); setCouponIn(''); }}>remover</button></span><span>-{brl(coupon.discount)}</span></div>}
           {discount > 0 && <div className={`flex justify-between ${method === 'nupay' ? 'text-[#820ad1]' : 'text-ok'}`}><span>Desconto {method === 'nupay' ? 'NuPay' : 'Pix'} ({pct}%)</span><span>-{brl(discount)}</span></div>}

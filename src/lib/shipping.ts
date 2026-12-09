@@ -1,6 +1,7 @@
 // Frete: cotação em tempo real no SuperFrete, agrupando os itens por origem (estoque próprio x drop).
 // Se o SuperFrete não estiver configurado ou falhar, usa a tabela fixa por região (Configurações).
 import { getSettings, n } from './settings';
+import { findZone } from './localZones';
 
 export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | null; kind: 'calcado' | 'roupa' };
 export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' | 'local' | 'retirada' };
@@ -55,6 +56,26 @@ export function inLocalArea(cep: string, rules: string) {
   });
 }
 
+export type LocalInfo = { city: string; km: number; near: boolean; freeMin: number; minOrder: number; price: number; days: number; eligible: boolean; missingFree: number; missingMin: number };
+/** Entrega própria para este CEP e subtotal (null = fora da área ou desligada). */
+export function localInfo(cep: string, subtotal: number, s: Record<string, string>): LocalInfo | null {
+  if (s.entrega_local_ativa !== '1') return null;
+  const to = cep.replace(/\D/g, '');
+  const z = findZone(to) ?? (inLocalArea(to, s.entrega_local_ceps) ? { city: 'sua região', km: 0 } : null);
+  if (!z) return null;
+  const near = z.km <= n(s.entrega_local_raio || '20');
+  const freeMin = n(s.entrega_local_gratis_min);
+  const minOrder = near ? 0 : n(s.entrega_local_min_longe);
+  const r2 = (v: number) => Math.max(0, Math.round(v * 100) / 100);
+  const free = freeMin > 0 && subtotal >= freeMin;
+  return {
+    city: z.city, km: z.km, near, freeMin, minOrder,
+    price: free ? 0 : n(near ? s.entrega_local_preco_perto : s.entrega_local_preco_longe),
+    days: Math.max(0, n(near ? s.entrega_local_prazo_perto : s.entrega_local_prazo_longe)),
+    eligible: subtotal >= minOrder, missingFree: freeMin > 0 ? r2(freeMin - subtotal) : 0, missingMin: r2(minOrder - subtotal),
+  };
+}
+
 export async function quoteShipping(cep: string, items: ShipItem[], subtotal: number): Promise<ShipOption[]> {
   const s = await getSettings();
   const to = cep.replace(/\D/g, '');
@@ -97,12 +118,13 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   // Entrega própria e retirada: só quando tudo sai do estoque próprio (drop é enviado pelo fornecedor)
   const allOwn = items.every((i) => i.fulfillment !== 'drop');
   const extra: ShipOption[] = [];
-  if (allOwn && s.entrega_local_ativa === '1' && inLocalArea(to, s.entrega_local_ceps)) {
-    const p = n(s.entrega_local_preco);
-    extra.push({ id: 'local', name: s.entrega_local_nome || 'Entrega própria', company: 'Reis Store', price: free ? 0 : p, originalPrice: p, days: Math.max(0, n(s.entrega_local_prazo)), free: free || p === 0, source: 'local' });
+  const li = allOwn ? localInfo(to, subtotal, s) : null;
+  if (li && li.eligible) {
+    const base = n(li.near ? s.entrega_local_preco_perto : s.entrega_local_preco_longe);
+    extra.push({ id: 'local', name: `${s.entrega_local_nome || 'Entrega própria'} · ${li.city}`, company: 'Reis Store', price: li.price, originalPrice: base, days: li.days, free: li.price === 0, source: 'local' });
   }
   // retirada: só para quem está na área da entrega própria (se houver lista de CEPs); sem lista, aparece para todos
-  if (allOwn && s.retirada_ativa === '1' && s.retirada_endereco && (!s.entrega_local_ceps.trim() || inLocalArea(to, s.entrega_local_ceps))) {
+  if (allOwn && s.retirada_ativa === '1' && s.retirada_endereco && (s.entrega_local_ativa !== '1' || !!localInfo(to, subtotal, s))) {
     extra.push({ id: 'retirada', name: `Retirar pessoalmente: ${s.retirada_endereco}`, company: 'Reis Store', price: 0, originalPrice: 0, days: Math.max(0, n(s.retirada_prazo)), free: true, source: 'retirada' });
   }
   return [...extra, ...opts];
