@@ -73,7 +73,7 @@ export default async function Product({ params }: P) {
           <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-ok"><Check size={13} /> Enviamos em até 5 dias úteis após a confirmação do pagamento</p>
           <PaymentDetails price={price} />
           {freeMin > 0 && <p className="mt-6 flex items-center gap-2 text-[14px]"><Truck size={20} className="text-accent" /><span><span className="text-accent">Frete grátis</span> a partir de {brl(freeMin)}</span></p>}
-          {localFree > 0 && <p className="mt-1.5 pl-7 text-[13px] text-neutral-700">🛵 Pouso Alegre e região (até 50 km): <b className="font-semibold">frete grátis</b> a partir de {brl(localFree)}</p>}
+          {localFree > 0 && <p className="mt-1.5 pl-7 text-[13px] text-neutral-700">🛵 Pouso Alegre e região: <b className="font-semibold">frete grátis</b> a partir de {brl(localFree)}</p>}
           <BuyBox
             product={{ handle: p.handle, name: p.name, price, image: p.images[0] ?? null }}
             variants={p.variants.map((v) => ({ id: v.id, size: v.size, available: v.stock === null || v.stock > 0, stock: v.stock }))}

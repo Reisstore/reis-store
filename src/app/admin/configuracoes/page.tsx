@@ -98,12 +98,12 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="dims_roupa" label="Pacote roupa (A x L x C cm)" value={s.dims_roupa} />
           </div>
           <div className="grid gap-3 rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3 md:grid-cols-3">
-            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="entrega_local_ativa" defaultChecked={s.entrega_local_ativa === '1'} /> Entrega própria nas {ZONES.length} cidades até 50 km de Congonhal</label>
+            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="entrega_local_ativa" defaultChecked={s.entrega_local_ativa === '1'} /> Entrega própria nas {ZONES.length} cidades até 50 km de estrada de Congonhal</label>
             <details className="text-[12px] md:col-span-3"><summary className="cursor-pointer text-[#0059d5]">Ver cidades atendidas</summary><p className="mt-1 leading-relaxed text-mute">{ZONES.map((z) => `${z.city} (${z.km} km · R$ ${(z.km * Number((s.entrega_local_preco_km || '1').replace(',', '.'))).toFixed(2).replace('.', ',')})`).join(' · ')}</p></details>
             <F name="entrega_local_nome" label="Nome para o cliente" value={s.entrega_local_nome} />
             <F name="entrega_local_gratis_min" label="Grátis a partir de (R$)" value={s.entrega_local_gratis_min} hint="Vale para todas as cidades da entrega própria" />
             <F name="entrega_local_raio" label="Raio “perto” (km)" value={s.entrega_local_raio} />
-            <F name="entrega_local_preco_km" label="Valor por km (R$)" value={s.entrega_local_preco_km} hint="Frete = km da cidade até a loja × este valor (abaixo do grátis)" />
+            <F name="entrega_local_preco_km" label="Valor por km (R$)" value={s.entrega_local_preco_km} hint="Frete = km de estrada até a loja × este valor (abaixo do grátis)" />
             <F name="entrega_local_prazo" label="Prazo (dias úteis)" value={s.entrega_local_prazo} hint="Entregamos em até X dias úteis" />
             <F name="entrega_local_min_longe" label="Pedido mínimo acima do raio (R$)" value={s.entrega_local_min_longe} hint="Abaixo disso, só Correios/transportadora" />
             <div className="md:col-span-3"><label className="label">CEPs extras (tratados como “perto”)</label><textarea name="entrega_local_ceps" defaultValue={s.entrega_local_ceps} rows={2} className="input" placeholder="Opcional. Um por linha: 37584000-37584999 ou 37550" /></div>
