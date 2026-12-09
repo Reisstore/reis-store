@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const parsed = checkoutSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Dados inválidos' }, { status: 400 });
   const d = parsed.data;
-  const gw = d.method === 'pix' ? await pixGateway() : d.method === 'nupay' ? (nupayEnabled() ? 'nupay' : null) : await cardGateway();
+  const gw = d.method === 'pix' ? await pixGateway() : d.method === 'nupay' ? ((await nupayEnabled()) ? 'nupay' : null) : await cardGateway();
   if (!gw) return NextResponse.json({ error: `${d.method === 'pix' ? 'Pix' : d.method === 'nupay' ? 'NuPay' : 'Cartão'} indisponível no momento. Escolha outra forma de pagamento ou fale conosco no WhatsApp.` }, { status: 400 });
   let orderId: number | null = null;
   try {

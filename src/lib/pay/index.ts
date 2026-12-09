@@ -100,7 +100,7 @@ export async function startNupay(orderId: number, siteUrl: string) {
 /** Confere na NuPay se o pedido foi pago (callback, volta do app e página do pedido). */
 export async function refreshNupay(orderId: number) {
   const o = await db.order.findUnique({ where: { id: orderId } });
-  if (!o || o.status !== 'pendente' || o.gateway !== 'nupay' || !o.mpPreference || !nupayEnabled()) return o?.status;
+  if (!o || o.status !== 'pendente' || o.gateway !== 'nupay' || !o.mpPreference || !(await nupayEnabled())) return o?.status;
   const st = await nupayStatus(o.mpPreference);
   if (st.status !== 'pago') return o.status; // cancelado na NuPay: o cliente pode tentar de novo pela página do pedido
   if (st.amount != null && st.amount + 0.01 < Number(o.total)) {

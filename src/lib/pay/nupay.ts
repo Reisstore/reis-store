@@ -1,11 +1,20 @@
 // NuPay (Nubank) — o cliente paga pelo app do Nubank (saldo ou crédito, à vista ou parcelado).
 // Docs: https://docs.nupaybusiness.com.br/checkout/docs/openapi/index.html
-// Credenciais ficam no Netlify: NUPAY_MERCHANT_KEY e NUPAY_MERCHANT_TOKEN (NUPAY_SANDBOX=1 para testes).
+// Credenciais: coladas no painel (Configurações → Pagamentos → NuPay) ou no Netlify (NUPAY_MERCHANT_KEY / NUPAY_MERCHANT_TOKEN).
 // O callback não é confiável sozinho (assinatura descontinuada): toda notificação é confirmada consultando o status.
-const API = process.env.NUPAY_API_URL ?? (process.env.NUPAY_SANDBOX === '1' ? 'https://sandbox-api.spinpay.com.br' : 'https://api.spinpay.com.br');
+import { getSettings } from '../settings';
 
-export const nupayEnabled = () => !!(process.env.NUPAY_MERCHANT_KEY && process.env.NUPAY_MERCHANT_TOKEN);
-const headers = () => ({ 'Content-Type': 'application/json', 'X-Merchant-Key': process.env.NUPAY_MERCHANT_KEY!, 'X-Merchant-Token': process.env.NUPAY_MERCHANT_TOKEN! });
+async function creds() {
+  const s = await getSettings();
+  const key = process.env.NUPAY_MERCHANT_KEY || s.nupay_key || '';
+  const token = process.env.NUPAY_MERCHANT_TOKEN || s.nupay_token || '';
+  const sandbox = process.env.NUPAY_SANDBOX === '1' || s.nupay_sandbox === '1';
+  const api = process.env.NUPAY_API_URL ?? (sandbox ? 'https://sandbox-api.spinpay.com.br' : 'https://api.spinpay.com.br');
+  return { key, token, sandbox, api };
+}
+export const nupayEnabled = async () => { const c = await creds(); return !!(c.key && c.token); };
+export const nupaySandbox = async () => (await creds()).sandbox;
+const headers = async () => { const c = await creds(); return { 'Content-Type': 'application/json', 'X-Merchant-Key': c.key, 'X-Merchant-Token': c.token }; };
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 export async function nupayCreate(o: {
@@ -36,7 +45,7 @@ export async function nupayCreate(o: {
     merchantName: 'Reis Store', storeName: 'Reis Store',
     delayToAutoCancel: 60,
   };
-  const r = await fetch(`${API}/v1/checkouts/payments`, { method: 'POST', headers: headers(), body: JSON.stringify(body), cache: 'no-store' });
+  const r = await fetch(`${(await creds()).api}/v1/checkouts/payments`, { method: 'POST', headers: await headers(), body: JSON.stringify(body), cache: 'no-store' });
   const text = await r.text();
   if (!r.ok) throw new Error(`NuPay: ${r.status} ${text.slice(0, 300)}`);
   const d = JSON.parse(text);
@@ -46,7 +55,7 @@ export async function nupayCreate(o: {
 
 /** pago | pendente | cancelado — e o valor pago, quando a NuPay informa. */
 export async function nupayStatus(psp: string): Promise<{ status: 'pago' | 'pendente' | 'cancelado'; amount: number | null; detail: string }> {
-  const r = await fetch(`${API}/v1/checkouts/payments/${encodeURIComponent(psp)}/status`, { headers: headers(), cache: 'no-store' });
+  const r = await fetch(`${(await creds()).api}/v1/checkouts/payments/${encodeURIComponent(psp)}/status`, { headers: await headers(), cache: 'no-store' });
   const text = await r.text();
   if (!r.ok) throw new Error(`NuPay status: ${r.status} ${text.slice(0, 200)}`);
   const d = JSON.parse(text);
