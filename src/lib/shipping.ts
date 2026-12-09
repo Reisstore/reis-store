@@ -62,6 +62,7 @@ export const localPrice = (km: number, s: Record<string, string>) => Math.round(
 export type LocalInfo = { city: string; km: number; near: boolean; freeMin: number; minOrder: number; price: number; days: number; eligible: boolean; missingFree: number; missingMin: number };
 /** Entrega própria para este CEP e subtotal (null = fora da área ou desligada). */
 export function localInfo(cep: string, subtotal: number, s: Record<string, string>): LocalInfo | null {
+  subtotal = Math.round(subtotal * 100) / 100;
   if (s.entrega_local_ativa !== '1') return null;
   const to = cep.replace(/\D/g, '');
   const z = findZone(to) ?? (inLocalArea(to, s.entrega_local_ceps) ? { city: 'sua região', km: 0 } : null);
@@ -84,8 +85,13 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   const to = cep.replace(/\D/g, '');
   const region = regionFromCep(to);
   if (!region || !items.length) return [];
+  subtotal = Math.round(subtotal * 100) / 100; // evita 249,89999 por soma de centavos
   const freeMin = n(s.frete_gratis_min);
-  const free = freeMin > 0 && subtotal >= freeMin;
+  const allOwnItems = items.every((i) => i.fulfillment !== 'drop');
+  const liFree = allOwnItems ? localInfo(to, subtotal, s) : null;
+  // Atingiu o valor (>=): TODAS as opções ficam grátis (PAC, SEDEX, Jadlog...).
+  // Nas cidades da entrega própria vale o valor de grátis local, quando ele é menor.
+  const free = (freeMin > 0 && subtotal >= freeMin) || (!!liFree && liFree.freeMin > 0 && subtotal >= liFree.freeMin);
 
   const groups = new Map<string, { from: string; extra: number; items: ShipItem[] }>();
   for (const it of items) {
@@ -116,7 +122,7 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
     opts = [{ id: 'tabela', name: 'Entrega padrão', company: 'Correios/Jadlog', price: base, originalPrice: base, days: region === 'sudeste' ? 7 : 12, free: false, source: 'tabela' }];
   }
   opts.sort((a, b) => a.price - b.price);
-  if (free) opts[0] = { ...opts[0], price: 0, free: true }; // frete grátis na opção mais barata
+  if (free) opts = opts.map((o) => ({ ...o, price: 0, free: true })); // frete grátis em todas as opções
 
   // Entrega própria e retirada: só quando tudo sai do estoque próprio (drop é enviado pelo fornecedor)
   const allOwn = items.every((i) => i.fulfillment !== 'drop');

@@ -53,7 +53,7 @@ export async function findCoupon(code: string | undefined, subtotal: number) {
   if (!c || !c.active) return { coupon: null, discount: 0, error: 'Cupom inválido' };
   if (c.expiresAt && c.expiresAt < new Date()) return { coupon: null, discount: 0, error: 'Cupom expirado' };
   if (c.maxUses != null && c.uses >= c.maxUses) return { coupon: null, discount: 0, error: 'Cupom esgotado' };
-  if (subtotal < num(c.minSubtotal)) return { coupon: null, discount: 0, error: `Cupom válido para compras acima de R$ ${num(c.minSubtotal).toFixed(2).replace('.', ',')}` };
+  if (subtotal < num(c.minSubtotal)) return { coupon: null, discount: 0, error: `Cupom válido para compras a partir de R$ ${num(c.minSubtotal).toFixed(2).replace('.', ',')}` };
   const discount = r2(Math.min(subtotal, c.type === 'fixed' ? num(c.value) : (subtotal * num(c.value)) / 100));
   return { coupon: c, discount, error: null };
 }
