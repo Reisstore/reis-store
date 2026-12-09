@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { brl } from '@/lib/money';
 import { Truck, Plus, Minus } from './icons';
-type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean };
+type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string };
+import { shipTitle, shipPrazo } from '@/lib/shipText';
 export default function ShippingEstimate({ variantId }: { variantId: number | null }) {
   const [open, setOpen] = useState(false);
   const [cep, setCep] = useState('');
@@ -30,7 +31,7 @@ export default function ShippingEstimate({ variantId }: { variantId: number | nu
           <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener" className="mt-2 inline-block text-[12px] underline">Não sei meu CEP</a>
           {err && <p className="mt-2 text-[12px] text-red-600">{err}</p>}
           {opts && <ul className="mt-3 divide-y divide-line border-y border-line text-[13px]">{opts.map((o) => (
-            <li key={o.id} className="flex justify-between py-2.5"><span>{o.company} {o.name !== o.company ? o.name : ''}<span className="block text-[12px] text-neutral-500">Chega em até {o.days} dias úteis</span></span><b className={`font-semibold ${o.free ? 'text-ok' : ''}`}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
+            <li key={o.id} className="flex justify-between py-2.5"><span>{shipTitle(o)}<span className="block text-[12px] text-neutral-500">{shipPrazo(o)}</span></span><b className={`font-semibold ${o.free ? 'text-ok' : ''}`}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
           ))}</ul>}
         </div>
       )}

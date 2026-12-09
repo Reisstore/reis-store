@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCart } from './CartProvider';
 import { brl, parcelas } from '@/lib/money';
 import { usePay } from './PayProvider';
+import { shipTitle, shipPrazo } from '@/lib/shipText';
 import { PixMark, NuMark, CardMark } from './PayIcons';
 import { SITE } from '@/lib/config';
 
@@ -19,7 +20,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
   const pay = usePay();
   const [f, setF] = useState({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
   const [method, setMethod] = useState<'pix' | 'cartao' | 'nupay'>('pix');
-  type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean };
+  type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string };
   const [opts, setOpts] = useState<Opt[]>([]);
   const [shipId, setShipId] = useState('');
   const [shipErr, setShipErr] = useState('');
@@ -114,7 +115,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
               {opts.map((o) => (
                 <label key={o.id} className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-3 text-sm ${shipId === o.id ? 'border-gold bg-panel' : 'border-line'}`}>
                   <span className="flex items-center gap-3"><input type="radio" name="ship" checked={shipId === o.id} onChange={() => setShipId(o.id)} className="accent-[#d6b276]" />
-                    <span><b>{o.company}{o.name && o.name !== o.company ? ` ${o.name}` : ''}</b><br /><span className="text-xs text-mute">Chega em até {o.days} dias úteis após a postagem</span></span></span>
+                    <span><b>{shipTitle(o)}</b><br /><span className="text-xs text-mute">{shipPrazo(o, true)}</span></span></span>
                   <b className={o.free ? 'text-gold' : ''}>{o.free ? 'Grátis' : brl(o.price)}</b>
                 </label>
               ))}

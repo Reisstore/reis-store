@@ -3,7 +3,7 @@
 import { getSettings, n } from './settings';
 
 export type ShipItem = { qty: number; fulfillment: string; weightKg?: number | null; kind: 'calcado' | 'roupa' };
-export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' };
+export type ShipOption = { id: string; name: string; company: string; price: number; originalPrice: number; days: number; free: boolean; source: 'superfrete' | 'tabela' | 'local' | 'retirada' };
 
 const SF_URL = process.env.SUPERFRETE_URL ?? 'https://api.superfrete.com';
 export const sfToken = (s: Record<string, string>) => (process.env.SUPERFRETE_TOKEN || s.superfrete_token || '').replace(/^\s*Bearer\s+/i, '').replace(/\s+/g, '');
@@ -41,6 +41,18 @@ async function superfrete(from: string, to: string, items: ShipItem[], services:
   return data
     .filter((o) => !o.error && o.price != null && !o.has_error)
     .map((o) => ({ id: String(o.id), name: String(o.name), company: String(o.company?.name ?? o.name), price: Number(o.price), days: Number(o.delivery_time ?? o.delivery_range?.max ?? 0), raw: o }));
+}
+
+/** O CEP está na área de entrega própria? Aceita faixas (37584000-37584999) ou começo do CEP (37584), um por linha ou separados por vírgula. */
+export function inLocalArea(cep: string, rules: string) {
+  const c = cep.replace(/\D/g, '');
+  if (c.length !== 8) return false;
+  return rules.split(/[\n,;]+/).map((r) => r.trim()).filter(Boolean).some((r) => {
+    const m = r.replace(/[^\d-]/g, '').match(/^(\d{5,8})-(\d{5,8})$/);
+    if (m) { const a = Number(m[1].padEnd(8, '0')), b = Number(m[2].padEnd(8, '9')), v = Number(c); return v >= a && v <= b; }
+    const pre = r.replace(/\D/g, '');
+    return pre.length >= 3 && c.startsWith(pre);
+  });
 }
 
 export async function quoteShipping(cep: string, items: ShipItem[], subtotal: number): Promise<ShipOption[]> {
@@ -81,5 +93,17 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   }
   opts.sort((a, b) => a.price - b.price);
   if (free) opts[0] = { ...opts[0], price: 0, free: true }; // frete grátis na opção mais barata
-  return opts;
+
+  // Entrega própria e retirada: só quando tudo sai do estoque próprio (drop é enviado pelo fornecedor)
+  const allOwn = items.every((i) => i.fulfillment !== 'drop');
+  const extra: ShipOption[] = [];
+  if (allOwn && s.entrega_local_ativa === '1' && inLocalArea(to, s.entrega_local_ceps)) {
+    const p = n(s.entrega_local_preco);
+    extra.push({ id: 'local', name: s.entrega_local_nome || 'Entrega própria', company: 'Reis Store', price: free ? 0 : p, originalPrice: p, days: Math.max(0, n(s.entrega_local_prazo)), free: free || p === 0, source: 'local' });
+  }
+  // retirada: só para quem está na área da entrega própria (se houver lista de CEPs); sem lista, aparece para todos
+  if (allOwn && s.retirada_ativa === '1' && s.retirada_endereco && (!s.entrega_local_ceps.trim() || inLocalArea(to, s.entrega_local_ceps))) {
+    extra.push({ id: 'retirada', name: `Retirar pessoalmente: ${s.retirada_endereco}`, company: 'Reis Store', price: 0, originalPrice: 0, days: Math.max(0, n(s.retirada_prazo)), free: true, source: 'retirada' });
+  }
+  return [...extra, ...opts];
 }

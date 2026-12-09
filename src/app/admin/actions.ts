@@ -169,6 +169,8 @@ export async function saveConfig(fd: FormData) {
   if (fd.get('nupay_remove') === 'on') { vals.nupay_key = ''; vals.nupay_token = ''; }
   vals.nupay_sandbox = fd.get('nupay_sandbox') === 'on' ? '1' : '';
   vals.nupay_ativo = fd.get('nupay_ativo') === 'on' ? '1' : '';
+  vals.entrega_local_ativa = fd.get('entrega_local_ativa') === 'on' ? '1' : '';
+  vals.retirada_ativa = fd.get('retirada_ativa') === 'on' ? '1' : '';
   if (fd.get('superfrete_token_remove') === 'on') vals.superfrete_token = '';
   await saveSettings(vals as any);
   revalidatePath('/', 'layout');

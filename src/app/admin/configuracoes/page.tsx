@@ -96,6 +96,17 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="peso_roupa" label="Peso padrão roupa (kg)" value={s.peso_roupa} />
             <F name="dims_roupa" label="Pacote roupa (A x L x C cm)" value={s.dims_roupa} />
           </div>
+          <div className="grid gap-3 rounded-md border border-[#e3e5e8] bg-[#fafbfb] p-3 md:grid-cols-3">
+            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="entrega_local_ativa" defaultChecked={s.entrega_local_ativa === '1'} /> Entrega própria para CEPs perto da loja</label>
+            <div className="md:col-span-3"><label className="label">CEPs atendidos</label><textarea name="entrega_local_ceps" defaultValue={s.entrega_local_ceps} rows={3} className="input" placeholder={'Um por linha. Ex:\n37584000-37584999\n37550 (todo CEP que começa com 37550)'} /></div>
+            <F name="entrega_local_nome" label="Nome para o cliente" value={s.entrega_local_nome} />
+            <F name="entrega_local_preco" label="Valor (R$)" value={s.entrega_local_preco} hint="0 = grátis. Fica grátis também acima do valor de frete grátis." />
+            <F name="entrega_local_prazo" label="Prazo (dias úteis)" value={s.entrega_local_prazo} hint="0 = no mesmo dia" />
+            <label className="flex items-center gap-2 text-[13px] font-medium md:col-span-3"><input type="checkbox" name="retirada_ativa" defaultChecked={s.retirada_ativa === '1'} /> Cliente pode retirar pessoalmente (grátis)</label>
+            <div className="md:col-span-2"><F name="retirada_endereco" label="Onde retirar" value={s.retirada_endereco} hint="Ex: Rua X, 123 – Centro, Congonhal (combinar horário pelo WhatsApp)" /></div>
+            <F name="retirada_prazo" label="Pronto em (dias úteis)" value={s.retirada_prazo} />
+            <p className="text-[11px] text-mute md:col-span-3">Só aparecem quando todos os itens são do estoque próprio (produtos Drop saem do fornecedor). A retirada aparece só para os CEPs atendidos acima.</p>
+          </div>
           <p className="pt-2 text-xs text-mute">Tabela fixa — usada só se o SuperFrete estiver fora do ar:</p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <F name="frete_fixo_sudeste" label="Sudeste" value={s.frete_fixo_sudeste} />
