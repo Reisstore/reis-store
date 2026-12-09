@@ -29,10 +29,8 @@ export const DEFAULTS = {
   entrega_local_ceps: '', // CEPs extras (tratados como "perto"): faixa 37584000-37584999 ou início do CEP
   entrega_local_nome: 'Entrega própria Reis Store',
   entrega_local_raio: '20', // km: até aqui é "perto"
-  entrega_local_preco_perto: '9.90',
-  entrega_local_preco_longe: '14.90',
-  entrega_local_prazo_perto: '1', // dias úteis (0 = no mesmo dia)
-  entrega_local_prazo_longe: '2',
+  entrega_local_preco_km: '1', // R$ por km de distância da loja (Congonhal)
+  entrega_local_prazo: '3', // entregamos em até X dias úteis
   entrega_local_gratis_min: '249.90', // entrega própria grátis a partir deste subtotal
   entrega_local_min_longe: '199.90', // pedido mínimo para entrega própria acima do raio "perto"
   retirada_ativa: '', // '1' = oferecer "retirar pessoalmente"

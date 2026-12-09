@@ -56,6 +56,9 @@ export function inLocalArea(cep: string, rules: string) {
   });
 }
 
+/** Frete da entrega própria: R$ por km × distância da cidade até a loja. */
+export const localPrice = (km: number, s: Record<string, string>) => Math.round(km * n(s.entrega_local_preco_km || '1') * 100) / 100;
+
 export type LocalInfo = { city: string; km: number; near: boolean; freeMin: number; minOrder: number; price: number; days: number; eligible: boolean; missingFree: number; missingMin: number };
 /** Entrega própria para este CEP e subtotal (null = fora da área ou desligada). */
 export function localInfo(cep: string, subtotal: number, s: Record<string, string>): LocalInfo | null {
@@ -70,8 +73,8 @@ export function localInfo(cep: string, subtotal: number, s: Record<string, strin
   const free = freeMin > 0 && subtotal >= freeMin;
   return {
     city: z.city, km: z.km, near, freeMin, minOrder,
-    price: free ? 0 : n(near ? s.entrega_local_preco_perto : s.entrega_local_preco_longe),
-    days: Math.max(0, n(near ? s.entrega_local_prazo_perto : s.entrega_local_prazo_longe)),
+    price: free ? 0 : localPrice(z.km, s),
+    days: Math.max(0, n(s.entrega_local_prazo || '3')),
     eligible: subtotal >= minOrder, missingFree: freeMin > 0 ? r2(freeMin - subtotal) : 0, missingMin: r2(minOrder - subtotal),
   };
 }
@@ -120,7 +123,7 @@ export async function quoteShipping(cep: string, items: ShipItem[], subtotal: nu
   const extra: ShipOption[] = [];
   const li = allOwn ? localInfo(to, subtotal, s) : null;
   if (li && li.eligible) {
-    const base = n(li.near ? s.entrega_local_preco_perto : s.entrega_local_preco_longe);
+    const base = localPrice(li.km, s);
     extra.push({ id: 'local', name: `${s.entrega_local_nome || 'Entrega própria'} · ${li.city}`, company: 'Reis Store', price: li.price, originalPrice: base, days: li.days, free: li.price === 0, source: 'local' });
   }
   // retirada: só para quem está na área da entrega própria (se houver lista de CEPs); sem lista, aparece para todos
