@@ -37,6 +37,8 @@ export const DEFAULTS = {
   retirada_ativa: '', // '1' = oferecer "retirar pessoalmente"
   retirada_endereco: '', // onde retirar (aparece para o cliente)
   retirada_prazo: '1',
+  gmc_marcas_fora: 'Nike, Adidas', // marcas que NÃO entram no feed do Google Shopping (separadas por vírgula)
+  gmc_verificacao: '', // código da meta tag google-site-verification (Merchant Center / Search Console)
   frete_fixo_sudeste: process.env.FRETE_SUDESTE ?? '17.90', // usado se o SuperFrete falhar
   frete_fixo_sul: process.env.FRETE_SUL ?? '19.90',
   frete_fixo_centro_oeste: process.env.FRETE_CENTRO_OESTE ?? '19.90',

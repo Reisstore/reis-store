@@ -21,13 +21,17 @@ import { PayProvider } from '@/components/PayProvider';
 import { currentCustomer } from '@/lib/customer';
 import VisitPing from '@/components/VisitPing';
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
-  title: { default: SITE.title, template: '%s | Reis Store' },
-  description: SITE.description,
-  openGraph: { siteName: SITE.name, locale: 'pt_BR', type: 'website' },
-  icons: { icon: '/logo.png' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings().catch(() => null);
+  return {
+    metadataBase: new URL(SITE.url),
+    title: { default: SITE.title, template: '%s | Reis Store' },
+    description: SITE.description,
+    openGraph: { siteName: SITE.name, locale: 'pt_BR', type: 'website' },
+    icons: { icon: '/logo.png' },
+    ...(s?.gmc_verificacao ? { verification: { google: s.gmc_verificacao } } : {}),
+  };
+}
 export const dynamic = 'force-dynamic';
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

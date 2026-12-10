@@ -22,6 +22,7 @@ const MENU = [
   { href: '/admin/vendas/', label: 'Vendas', icon: I.sales, match: ['/admin/vendas', '/admin/pedidos'] },
   { href: '/admin/produtos/', label: 'Produtos', icon: I.products },
   { href: '/admin/categorias/', label: 'Categorias', icon: I.cats },
+  { href: '/admin/domm/', label: 'Sincronizar DOMM', icon: 'M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0 0 12.3 2.4L20 14M4 10l2.1-3.4A7 7 0 0 1 18.4 9' },
   { href: '/admin/clientes/', label: 'Clientes', icon: I.clients },
   { href: '/admin/descontos/', label: 'Descontos', icon: I.disc },
   { href: '/admin/estatisticas/', label: 'Estatísticas', icon: I.stats },

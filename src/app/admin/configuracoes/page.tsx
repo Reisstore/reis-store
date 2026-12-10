@@ -122,6 +122,14 @@ export default async function Config({ searchParams }: { searchParams: { ok?: st
             <F name="frete_fixo_norte" label="Norte" value={s.frete_fixo_norte} />
           </div>
         </section>
+        <section className="space-y-3 card">
+          <h2 className="text-[15px] font-semibold">Google Shopping (listagens gratuitas)</h2>
+          <p className="text-[12px] text-mute">Link do feed para cadastrar no Merchant Center: <a href="/feed/google.xml" target="_blank" className="text-[#0059d5] underline">reisstoremg.com/feed/google.xml</a></p>
+          <div className="grid gap-3 md:grid-cols-2">
+            <F name="gmc_marcas_fora" label="Marcas fora do Google" value={s.gmc_marcas_fora} hint="Separadas por vírgula. Produto com essa marca no nome não entra no feed." />
+            <F name="gmc_verificacao" label="Código de verificação do Google" value={s.gmc_verificacao} hint="No Merchant Center: verificar site > tag HTML. Cole só o que vem em content=&quot;...&quot;." />
+          </div>
+        </section>
         <button className="btn-pri w-full">Salvar configurações</button>
       </form>
       <form action={changePassword} className="space-y-3 card">
