@@ -16,10 +16,11 @@ const mask = {
   phone: (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d{1,4})$/, '$1-$2'),
 };
 
-export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
+type MeData = { name: string; email: string; phone: string; cpf: string; cep: string; street: string; number: string; complement: string; district: string; city: string; state: string };
+export default function CheckoutForm({ pixManual, me }: { pixManual: boolean; me?: MeData | null }) {
   const { items, subtotal } = useCart();
   const pay = usePay();
-  const [f, setF] = useState({ name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
+  const [f, setF] = useState(me ?? { name: '', email: '', phone: '', cpf: '', cep: '', street: '', number: '', complement: '', district: '', city: '', state: '' });
   const [method, setMethod] = useState<'pix' | 'cartao' | 'nupay'>('pix');
   type Opt = { id: string; name: string; company: string; price: number; days: number; free: boolean; source?: string; km?: number; exact?: boolean };
   const [opts, setOpts] = useState<Opt[]>([]);
@@ -129,7 +130,7 @@ export default function CheckoutForm({ pixManual }: { pixManual: boolean }) {
               {opts.map((o) => (
                 <label key={o.id} className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-3 text-sm ${shipId === o.id ? 'border-gold bg-panel' : 'border-line'}`}>
                   <span className="flex items-center gap-3"><input type="radio" name="ship" checked={shipId === o.id} onChange={() => setShipId(o.id)} className="accent-[#d6b276]" />
-                    <span><b>{shipTitle(o)}</b><br /><span className="text-xs text-mute">{shipPrazo(o, true)}</span></span></span>
+                    <span><b>{shipTitle(o)}</b>{o.source === 'local' && <span className="ml-2 rounded-sm bg-black px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-white">⚡ Mais rápido</span>}<br /><span className="text-xs text-mute">{shipPrazo(o, true)}</span></span></span>
                   <b className={o.free ? 'text-gold' : ''}>{o.free ? 'Grátis' : brl(o.price)}</b>
                 </label>
               ))}

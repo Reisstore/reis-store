@@ -18,6 +18,8 @@ import { SITE } from '@/lib/config';
 import { getSettings, n } from '@/lib/settings';
 import { payDiscounts } from '@/lib/discounts';
 import { PayProvider } from '@/components/PayProvider';
+import { currentCustomer } from '@/lib/customer';
+import VisitPing from '@/components/VisitPing';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -33,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if (path.startsWith('/admin')) {
     return <html lang="pt-BR"><body className="min-h-screen bg-[#f6f6f7] text-black">{children}</body></html>;
   }
-  const [nav, s, welcome, pay] = await Promise.all([buildNav(), getSettings(), welcomeCoupon(), payDiscounts()]);
+  const [nav, s, welcome, pay, me] = await Promise.all([buildNav(), getSettings(), welcomeCoupon(), payDiscounts(), currentCustomer().catch(() => null)]);
   const freeMin = n(s.frete_gratis_min);
   const localFree = s.entrega_local_ativa === '1' ? n(s.entrega_local_gratis_min) : 0;
   const adbar = [...(welcome ? [welcome.adbar] : []), ...SITE.adbar(freeMin, pay.pix, pay.nupay), ...(localFree > 0 ? [`🛵 FRETE GRÁTIS EM POUSO ALEGRE E REGIÃO A PARTIR DE R$${localFree.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} 🛵`] : [])];
@@ -43,12 +45,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen bg-white text-black">
         <PayProvider value={pay}>
         <CartProvider>
-          <Header nav={nav} adbar={adbar} />
+          <Header nav={nav} adbar={adbar} firstName={me?.name.split(' ')[0] ?? null} />
           <main>{children}</main>
           <Footer links={links} welcome={welcome?.banner} nupay={pay.nupayOn} />
           <CartDrawer freeMin={freeMin} />
           <WhatsAppButton />
           <CookieNotice />
+          {me && <VisitPing />}
         </CartProvider>
         </PayProvider>
         {process.env.GTM_ID && (

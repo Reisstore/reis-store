@@ -14,7 +14,7 @@ function Search({ className = '' }: { className?: string }) {
   );
 }
 
-export default function Header({ nav, adbar }: { nav: NavEntry[]; adbar: string[] }) {
+export default function Header({ nav, adbar, firstName }: { nav: NavEntry[]; adbar: string[]; firstName?: string | null }) {
   return (
     <header className="sticky top-0 z-40 bg-black text-white">
       <div className="container-rs flex items-center gap-4 py-3 md:h-[100px] md:py-0">
@@ -22,7 +22,10 @@ export default function Header({ nav, adbar }: { nav: NavEntry[]; adbar: string[
         <Link href="/" className="shrink-0"><img src="/logo.png" alt="Reis Store" className="h-[58px] w-auto md:h-[72px]" /></Link>
         <Search className="ml-auto hidden w-[430px] md:block" />
         <div className="ml-auto flex items-center gap-3 md:ml-2">
-          <Link href="/conta/" className="hidden p-1.5 md:block" aria-label="Minha conta"><UserIcon size={24} /></Link>
+          <Link href="/conta/" className="flex items-center gap-1.5 p-1.5 hover:opacity-80" aria-label={firstName ? `Minha conta (${firstName})` : 'Entrar ou criar conta'}>
+            <UserIcon size={24} />
+            <span className="hidden text-[12px] leading-tight lg:block">{firstName ? <>Olá, {firstName}<br /><b className="font-semibold">Minha conta</b></> : <>Entre ou<br /><b className="font-semibold">cadastre-se</b></>}</span>
+          </Link>
           <CartButton />
         </div>
       </div>

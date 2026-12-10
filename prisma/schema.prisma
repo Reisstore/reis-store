@@ -140,3 +140,24 @@ model Page {
   title String
   html  String
 }
+
+model Customer {
+  id          Int       @id @default(autoincrement())
+  name        String
+  email       String    @unique
+  phone       String
+  cpf         String?
+  passHash    String
+  cep         String?
+  street      String?
+  number      String?
+  complement  String?
+  district    String?
+  city        String?
+  state       String?
+  marketing   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  lastLoginAt DateTime?
+  lastSeenAt  DateTime?
+  visits      Int       @default(0)
+}

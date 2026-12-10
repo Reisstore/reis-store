@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { checkoutSchema, priceCart, newCode } from '@/lib/order';
 import { createPix, createRedirectCheckout, pixGateway, cardGateway, nupayEnabled, startNupay } from '@/lib/pay';
 import { SITE } from '@/lib/config';
+import { currentCustomer } from '@/lib/customer';
 
 export async function POST(req: Request) {
   const parsed = checkoutSchema.safeParse(await req.json());
@@ -14,6 +15,9 @@ export async function POST(req: Request) {
   try {
     const c = await priceCart(d);
     const code = newCode();
+    // Cliente logado: guarda o endereço/CPF na conta para a próxima compra
+    const me = await currentCustomer().catch(() => null);
+    if (me) await db.customer.update({ where: { id: me.id }, data: { cpf: d.cpf.replace(/\D/g, ''), cep: d.cep.replace(/\D/g, ''), street: d.street, number: d.number, complement: d.complement || null, district: d.district, city: d.city, state: d.state.toUpperCase(), phone: me.phone || d.phone.replace(/\D/g, '') } }).catch(() => {});
     const order = await db.order.create({
       data: {
         code, payMethod: d.method, name: d.name, email: d.email.toLowerCase(), phone: d.phone, cpf: d.cpf.replace(/\D/g, ''),

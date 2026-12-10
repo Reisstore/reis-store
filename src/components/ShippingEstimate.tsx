@@ -32,7 +32,7 @@ export default function ShippingEstimate({ variantId }: { variantId: number | nu
           <a href="https://buscacepinter.correios.com.br/app/endereco/index.php" target="_blank" rel="noopener" className="mt-2 inline-block text-[12px] underline">Não sei meu CEP</a>
           {err && <p className="mt-2 text-[12px] text-red-600">{err}</p>}
           {opts && <ul className="mt-3 divide-y divide-line border-y border-line text-[13px]">{opts.map((o) => (
-            <li key={o.id} className="flex justify-between py-2.5"><span>{shipTitle(o)}<span className="block text-[12px] text-neutral-500">{shipPrazo(o)}</span></span><b className={`font-semibold ${o.free ? 'text-ok' : ''}`}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
+            <li key={o.id} className="flex justify-between py-2.5"><span>{shipTitle(o)}{o.source === 'local' && <span className="ml-1.5 rounded-sm bg-black px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">⚡ Mais rápido</span>}<span className="block text-[12px] text-neutral-500">{shipPrazo(o)}</span></span><b className={`font-semibold ${o.free ? 'text-ok' : ''}`}>{o.free ? 'Grátis' : brl(o.price)}</b></li>
           ))}</ul>}
         </div>
       )}
