@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC, MIG, CSV_OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 MAX_IMGS = 5
+import os
+PAPETE = os.environ.get('PAPETE') == '1'
 STOCK = 5
 
 def slug(s):
@@ -37,15 +39,22 @@ def clean(n):
     words = [w[0].upper() + w[1:] if w.islower() and len(w) > 2 else w for w in words]
     n = ' '.join(words)
     if couro: n += ' Couro'
-    return n if n.startswith('Sapatênis') else 'Tênis ' + n
+    n = re.sub(r'^Adidas Samba Jane Flat', 'Rasteira Adidas Samba Jane', n)
+    n = re.sub(r'^Adidas Samba Mulle', 'Mule Adidas Samba', n)
+    n = re.sub(r'^Slide Papete', 'Papete Slide', n)
+    return n if n.split(' ')[0] in ('Sapatênis', 'Papete', 'Rasteira', 'Mule') else 'Tênis ' + n
 
 BRANDS = [('New Balance', 'calcados/new-balance', 'New Balance'), ('Adidas', 'calcados/adidas', 'Adidas'), ('Nike', 'calcados/nike', 'Nike'),
-          ('Vans', 'calcados/vans', 'Vans'), ('Puma', 'calcados/puma', 'Puma'), ('Asics', 'calcados/asics', 'Asics'), ('Hugo Boss', 'calcados/hugo-boss', 'Hugo Boss')]
+          ('Vans', 'calcados/vans', 'Vans'), ('Puma', 'calcados/puma', 'Puma'), ('Asics', 'calcados/asics', 'Asics'), ('Hugo Boss', 'calcados/hugo-boss', 'Hugo Boss'), ('Lacoste', 'calcados/lacoste', 'Lacoste'), ('Miu Miu', 'calcados/papetes-e-rasteiras', 'Miu Miu')]
 SUBCAT = [(r'Samba OG', 'calcados/adidas/samba-og'), (r'Campus 00s', 'calcados/adidas/campus-00s'), (r'Gazelle', 'calcados/adidas/gazelle'),
           (r'SL 72', 'calcados/adidas/sl-72'), (r'Air Force', 'calcados/nike/air-force-1'), (r'Dunk', 'calcados/nike/dunk-low'), (r'Court Vision', 'calcados/nike/nike-court')]
 
 # (padrão, modelo, frase de abertura) — texto próprio, sem prometer material que o fornecedor não informa
 MODELS = [
+    (r'Samba Jane', 'Samba Jane', 'é a rasteira inspirada no Samba: bico arredondado, tira no peito do pé e o visual clássico da linha.'),
+    (r'Mule Adidas Samba', 'Samba Mule', 'é o Samba em versão mule, aberto atrás: calça e tira em segundos, com o visual clássico da linha.'),
+    (r'Papete Slide', 'Slide', 'é a papete slide de tira larga, confortável para o dia a dia e o fim de semana.'),
+    (r'Papete Miu Miu', 'Papete', 'é a papete de tiras com visual leve e moderno, para o dia a dia e o fim de semana.'),
     (r'Samba XLG', 'Samba XLG', 'é a versão de sola alta do Samba: o mesmo perfil clássico com plataforma mais encorpada.'),
     (r'Samba OG', 'Samba OG', 'é um dos tênis mais icônicos de todos os tempos: perfil baixo, biqueira marcante e a clássica sola de borracha.'),
     (r'Sambae Tricot', 'Sambae Tricot', 'traz o visual do Samba com plataforma leve e cabedal em tricô, confortável para o dia todo.'),
@@ -135,7 +144,8 @@ def main():
                 dest.write_bytes(urllib.request.urlopen(req, timeout=30).read())
             imgs.append('/images/' + fn)
         pr = price(cost)
-        cats = ['calcados', bpath] + [p for pat, p in SUBCAT if re.search(pat, name) and p.startswith(bpath)]
+        if PAPETE: cats = ['calcados', 'calcados/papetes-e-rasteiras', bpath] + [p for pat, p in SUBCAT if re.search(pat, name) and p.startswith(bpath)]
+        else: cats = ['calcados', bpath] + [p for pat, p in SUBCAT if re.search(pat, name) and p.startswith(bpath)]
         cats = list(dict.fromkeys(cats))
         rng = f'{sizes[0]} ao {sizes[-1]}'
         seo_t = f'{name} | Tam. {rng} | Reis Store'
@@ -166,6 +176,14 @@ WHERE name LIKE 'Tênis Adidas Adizero Adios Pro 04%' OR name LIKE 'Tênis Adida
 
 -- Samba OG Bordô voltou ao catálogo da CM Dropp
 UPDATE "Variant" SET stock = 5 WHERE stock = 0 AND "productId" IN (SELECT id FROM "Product" WHERE name = 'Tênis Adidas Samba OG Bordô');
+
+"""
+    if PAPETE:
+        head = """-- Papetes e rasteiras da CM Dropp (catálogo Lasthub, leitura de 10/12/2026). Estoque 5 por tamanho.
+-- Preço = (custo DROP + R$25) x 1,927 no X9,90 mais próximo.
+INSERT INTO "Category" (name, path, "parentId", position, visible)
+VALUES ('Papetes e Rasteiras', 'calcados/papetes-e-rasteiras', (SELECT id FROM "Category" WHERE path = 'calcados'), 60, true)
+ON CONFLICT (path) DO NOTHING;
 
 """
     Path(MIG).write_text(head + '\n'.join(out))
