@@ -22,10 +22,18 @@ export default function Header({ nav, adbar, firstName }: { nav: NavEntry[]; adb
         <Link href="/" className="shrink-0"><img src="/logo.png" alt="Reis Store" className="h-[58px] w-auto md:h-[72px]" /></Link>
         <Search className="ml-auto hidden w-[430px] md:block" />
         <div className="ml-auto flex items-center gap-3 md:ml-2">
-          <Link href="/conta/" className="flex items-center gap-1.5 p-1.5 hover:opacity-80" aria-label={firstName ? `Minha conta (${firstName})` : 'Entrar ou criar conta'}>
-            <UserIcon size={24} />
-            <span className="hidden text-[12px] leading-tight lg:block">{firstName ? <>Olá, {firstName}<br /><b className="font-semibold">Minha conta</b></> : <>Entre ou<br /><b className="font-semibold">cadastre-se</b></>}</span>
-          </Link>
+          {firstName ? (
+            <Link href="/conta/" className="flex items-center gap-2 p-1.5 text-[13px] hover:opacity-80" aria-label={`Minha conta (${firstName})`}>
+              <UserIcon size={26} /><span className="hidden lg:inline">Olá, {firstName}</span>
+            </Link>
+          ) : (
+            <div className="flex items-center gap-2 text-[13px]">
+              <Link href="/conta/?aba=entrar" className="p-1.5 hover:opacity-80" aria-label="Entrar ou criar conta"><UserIcon size={26} /></Link>
+              <span className="hidden items-center gap-2 lg:flex">
+                <Link href="/conta/?aba=criar" className="hover:underline">Cadastre-se</Link><span className="text-neutral-500">|</span><Link href="/conta/?aba=entrar" className="hover:underline">Fazer login</Link>
+              </span>
+            </div>
+          )}
           <CartButton />
         </div>
       </div>

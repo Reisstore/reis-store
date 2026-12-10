@@ -64,15 +64,20 @@ export default async function Home() {
       <Products title={SECTIONS.destaques.title} items={L.destaques} />
       <div className="bg-panel pb-6" />
 
-      <section className="container-rs py-12 md:py-16">
-        <h2 className="mb-8 text-center text-[17px] font-semibold tracking-[.04em] md:text-[20px]">Quem comprou, aprovou</h2>
-        <div className="mx-auto grid max-w-[950px] gap-4 md:grid-cols-3">
-          {TESTIMONIALS.map((t) => (
-            <figure key={t.name} className="flex flex-col items-center bg-panel px-6 py-8 text-center">
-              <blockquote className="text-[14px] leading-relaxed">“{t.text}”</blockquote>
-              <figcaption className="mt-4 font-exa text-[14px] font-semibold tracking-[.06em]">{t.name}</figcaption>
-            </figure>
-          ))}
+      <section className="bg-black py-12 text-white md:py-16">
+        <div className="container-rs">
+          <h2 className="text-center text-[20px] font-bold uppercase tracking-[.04em] md:text-[26px]">Quem comprou, aprovou</h2>
+          <p className="mt-1 text-center text-[14px] text-neutral-300">Depoimentos de clientes da Reis Store.</p>
+          <div className="mx-auto mt-4 h-px w-8 bg-neutral-600" />
+          <div className="mx-auto mt-10 grid max-w-[1000px] gap-10 md:grid-cols-3">
+            {TESTIMONIALS.map((t) => (
+              <figure key={t.name} className="flex flex-col items-center text-center">
+                <span className="grid h-14 w-14 place-items-center rounded-full border border-neutral-600 bg-neutral-800 font-exa text-[20px] font-semibold">{t.name.charAt(0)}</span>
+                <blockquote className="mt-5 max-w-[280px] text-[14px] leading-relaxed text-neutral-100">“{t.text}”</blockquote>
+                <figcaption className="mt-4 text-[14px] text-neutral-300">{t.name}</figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
 
