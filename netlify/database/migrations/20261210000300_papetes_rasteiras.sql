@@ -3,6 +3,9 @@
 INSERT INTO "Category" (name, path, "parentId", position, visible)
 VALUES ('Papetes e Rasteiras', 'calcados/papetes-e-rasteiras', (SELECT id FROM "Category" WHERE path = 'calcados'), 60, true)
 ON CONFLICT (path) DO NOTHING;
+INSERT INTO "Category" (name, path, "parentId", position, visible)
+VALUES ('Rasteirinhas', 'calcados/rasteirinhas', (SELECT id FROM "Category" WHERE path = 'calcados'), 61, true)
+ON CONFLICT (path) DO NOTHING;
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
@@ -14,7 +17,7 @@ WITH p AS (
   SELECT p.id, s.size, 5, s.pos FROM p, (VALUES ('34',0), ('35',1), ('36',2), ('37',3), ('38',4), ('39',5)) AS s(size, pos)
 )
 INSERT INTO "ProductCategory" ("productId", "categoryId")
-SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras');
+SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras', 'calcados/rasteirinhas');
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
@@ -26,7 +29,7 @@ WITH p AS (
   SELECT p.id, s.size, 5, s.pos FROM p, (VALUES ('34',0), ('35',1), ('36',2), ('37',3), ('38',4), ('39',5)) AS s(size, pos)
 )
 INSERT INTO "ProductCategory" ("productId", "categoryId")
-SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras');
+SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras', 'calcados/rasteirinhas');
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
@@ -38,7 +41,7 @@ WITH p AS (
   SELECT p.id, s.size, 5, s.pos FROM p, (VALUES ('34',0), ('35',1), ('36',2), ('37',3), ('38',4), ('39',5)) AS s(size, pos)
 )
 INSERT INTO "ProductCategory" ("productId", "categoryId")
-SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras');
+SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras', 'calcados/rasteirinhas');
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
@@ -50,7 +53,7 @@ WITH p AS (
   SELECT p.id, s.size, 5, s.pos FROM p, (VALUES ('34',0), ('35',1), ('36',2), ('37',3), ('38',4), ('39',5)) AS s(size, pos)
 )
 INSERT INTO "ProductCategory" ("productId", "categoryId")
-SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras');
+SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras', 'calcados/rasteirinhas');
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
@@ -62,7 +65,7 @@ WITH p AS (
   SELECT p.id, s.size, 5, s.pos FROM p, (VALUES ('34',0), ('35',1), ('36',2), ('37',3), ('38',4), ('39',5)) AS s(size, pos)
 )
 INSERT INTO "ProductCategory" ("productId", "categoryId")
-SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras');
+SELECT p.id, c.id FROM p JOIN "Category" c ON c.path IN ('calcados', 'calcados/papetes-e-rasteiras', 'calcados/rasteirinhas');
 
 WITH p AS (
   INSERT INTO "Product" (handle, name, "descriptionHtml", "seoTitle", "seoDescription", price, cost, published, images, fulfillment, "updatedAt")
